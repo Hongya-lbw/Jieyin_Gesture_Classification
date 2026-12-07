@@ -145,7 +145,7 @@ python src\train.py                # 训练 + 评估 + 导出到 models/
 
 - [RUN.md](RUN.md)：安装、采集、训练、排错、已知限制
 - [DESIGN.md](DESIGN.md)：架构、特征、数据契约、评测设计
-- [README_开始使用.md](README_开始使用.md)：给孩子/家长的简明说明
+- [README_开始使用.md](README_开始使用.md)：简明说明
 - [MODEL_CARD.md](MODEL_CARD.md) / [DATASET_CARD.md](DATASET_CARD.md)：模型卡 / 数据卡
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)：第三方组件与《火影忍者》素材说明
 
