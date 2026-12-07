@@ -1,0 +1,15 @@
+{
+  "session_id": "session_20261118_174013_shen",
+  "label": "shen",
+  "label_cn": "申",
+  "bg_tag": "desk_day",
+  "dist_tag": "mid",
+  "samples": 120,
+  "elapsed_sec": 68.8,
+  "closed_at": "2026-11-18T17:41:21",
+  "resolution": [
+    640,
+    480
+  ],
+  "via": "web"
+}

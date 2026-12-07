@@ -1,0 +1,391 @@
+{
+  "trained_at": "2026-11-18T20:11:02",
+  "seed": 42,
+  "backend": "sklearn",
+  "artifacts": {
+    "npz": "seal_mlp.npz"
+  },
+  "feature_dim": 63,
+  "model": "MLP-128-64 (scikit-learn, numpy 推理) · 63-dim input",
+  "params": 17293,
+  "classes": [
+    "zi",
+    "chou",
+    "yin",
+    "mao",
+    "chen",
+    "si",
+    "wu",
+    "wei",
+    "shen",
+    "you",
+    "xu",
+    "hai",
+    "none"
+  ],
+  "n_frames": 1564,
+  "n_train_frames": 1094,
+  "n_val_frames": 235,
+  "n_test_frames": 235,
+  "n_train_augmented": 3976,
+  "split": {
+    "strategy": "per_class_stratified",
+    "note": "数据里每类只有 1 个会话，无法做「按会话分组」，退化为逐类分层（frame-level）切分。同一会话的相邻帧高度相关，这个测试精度偏乐观，只能当工程冒烟值，不能当对外口径。",
+    "sessions_per_class": {
+      "zi": 1,
+      "chou": 1,
+      "yin": 2,
+      "mao": 1,
+      "chen": 1,
+      "si": 1,
+      "wu": 1,
+      "wei": 1,
+      "shen": 1,
+      "you": 1,
+      "xu": 1,
+      "hai": 1,
+      "none": 1
+    },
+    "split_sessions": {
+      "train": [],
+      "val": [],
+      "test": []
+    }
+  },
+  "test": {
+    "accuracy": 0.9914893617021276,
+    "macro_f1": 0.9914265301262206,
+    "per_class": {
+      "zi": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "chou": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "yin": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 19
+      },
+      "mao": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "chen": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "si": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "wu": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "wei": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "shen": {
+        "precision": 0.9,
+        "recall": 1.0,
+        "f1": 0.9473684210526315,
+        "support": 18
+      },
+      "you": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "xu": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "hai": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 18
+      },
+      "none": {
+        "precision": 1.0,
+        "recall": 0.8888888888888888,
+        "f1": 0.9411764705882353,
+        "support": 18
+      }
+    },
+    "confusion_matrix": [
+      [
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        19,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        16
+      ]
+    ]
+  },
+  "val": {
+    "accuracy": 0.9872340425531915,
+    "macro_f1": 0.9871497258494162
+  },
+  "baseline": {
+    "model": "LogisticRegression(63)",
+    "accuracy": 0.9744680851063829,
+    "macro_f1": 0.9741622105994575
+  },
+  "candidates": {
+    "63": {
+      "feature_dim": 63,
+      "val_accuracy": 0.9872340425531915,
+      "val_macro_f1": 0.9871497258494162,
+      "train_seconds": 9.6,
+      "n_train_augmented": 3976,
+      "epochs_ran": 166,
+      "params": 17293
+    },
+    "128": {
+      "feature_dim": 128,
+      "val_accuracy": 0.9829787234042553,
+      "val_macro_f1": 0.9828823005293594,
+      "train_seconds": 17.7,
+      "n_train_augmented": 3976,
+      "epochs_ran": 141,
+      "params": 25613
+    }
+  },
+  "export_consistency_accuracy": 1.0,
+  "hand_count_only_accuracy": 0.1574468085106383,
+  "cross_condition": null,
+  "cross_condition_note": "没有留出的第二套背景/光照条件，本轮无法计算跨条件精度",
+  "bad_cases": [
+    {
+      "session_id": "session_20261118_174743_none",
+      "frame_id": 95,
+      "true": "none",
+      "pred": "shen",
+      "prob": 0.6298289895057678
+    },
+    {
+      "session_id": "session_20261118_174743_none",
+      "frame_id": 96,
+      "true": "none",
+      "pred": "shen",
+      "prob": 0.9084766507148743
+    }
+  ],
+  "caveats": [
+    "每类只有 1 个会话：切分只能逐类分层，同一会话相邻帧高度相关，测试精度偏乐观；补采到每类 ≥3 会话后重训才算对外口径。",
+    "只有一种背景/光照条件（desk_day），无法给出跨条件精度。",
+    "本机 Smart App Control 拦截了 TensorFlow 的二进制（_pywrap_tf_session.pyd），本次用 scikit-learn MLP 训练，产物为 seal_mlp.npz + 纯 numpy 前向；换到不受策略限制的机器可用 `--backend tf` 重训，得到同结构的 TFLite。"
+  ],
+  "duration_sec": 30.4
+}

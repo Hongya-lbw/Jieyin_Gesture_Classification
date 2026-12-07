@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "结印 · 手势识别：基于 21 个关键点与轻量 MLP 的低成本手势交互系统"
+abstract: >-
+  A low-cost, CPU-only hand-seal recognition system for STEM education.
+  It uses MediaPipe 21 hand landmarks, a 63-dimensional normalized feature
+  vector, and a small MLP (17K parameters) trained with scikit-learn.
+  The repository includes a web workbench for data collection and real-time
+  inference, a 13-class hand-landmark dataset, and honest evaluation notes.
+authors:
+  - name: "Hongya_lbw"
+  - family-names: "Liu"
+    given-names: "Jiahua"
+version: 1.0.0
+date-released: 2026-12-07
+license: MIT
+repository-code: "https://github.com/Hongya-lbw/Jieyin_Gesture_Classification"
+keywords:
+  - hand gesture recognition
+  - hand landmarks
+  - MediaPipe
+  - lightweight MLP
+  - scikit-learn
+  - STEM education
+  - edge computing
+  - Windows CPU

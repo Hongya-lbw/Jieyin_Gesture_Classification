@@ -1,0 +1,17 @@
+# 手势识别（第一阶段）—— 已在本机 seal 环境验证通过
+#
+# 为什么锁死这些版本（真机结论，别随手升级）：
+#   1) mediapipe 0.10.21 是最后一个提供 solutions.hands 传统 API 的稳定线，
+#      且要求 numpy<2 —— 升到 numpy 2.x 会直接装不上。
+#   2) 本机 Windows 的「智能应用控制(Smart App Control)」处于强制模式
+#      (VerifiedAndReputablePolicyState=1)，会拦截没有信誉记录的新版二进制。
+#      实测 numpy 2.5.5 / opencv 5.0 因此报
+#      "ImportError: DLL load failed ... 应用程序控制策略已阻止此文件"。
+#      与其关掉系统安全策略，不如用已经被放行的版本。
+#   3) 安装源用清华镜像（本机直连 PyPI 走 schannel 会失败，pip 走 OpenSSL 正常）。
+
+numpy==1.26.4
+opencv-python==4.11.0.86
+opencv-contrib-python==4.11.0.86
+mediapipe==0.10.21
+pillow==11.3.0

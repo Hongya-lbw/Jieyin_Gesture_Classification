@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>结印 · 交互学习系统 — 前端设计原型</title>
+<style>
+  /* ============ Design Tokens（与 DESIGN.md §5.3 一致） ============ */
+  :root{
+    --bg:#0B0F14; --panel:#121A24; --panel-2:#0F1620;
+    --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.06);
+    --ink:#E9EEF5; --ink-dim:#93A2B4; --ink-mute:#5E6B7C;
+    --seal:#D94A3D; --seal-dim:rgba(217,74,61,.16);
+    --gold:#E8C06A; --ok:#35C4A2; --warn:#F5A524; --info:#5B9DFF;
+    --r-sm:12px; --r-md:16px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+    --sans:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(760px 420px at 12% -8%, rgba(217,74,61,.13), transparent 62%),
+      radial-gradient(620px 380px at 92% 4%, rgba(91,157,255,.08), transparent 60%);
+    background-repeat:no-repeat; min-height:100vh;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:26px 22px 60px}
+
+  /* ============ 顶栏 ============ */
+  header{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:22px}
+  .brand{display:flex; align-items:center; gap:12px}
+  .brand .mark{
+    width:46px;height:46px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--seal),#8E2A22);
+    font-family:var(--serif); font-size:26px; font-weight:700; color:#fff;
+    box-shadow:0 8px 22px rgba(217,74,61,.30), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .brand h1{font-family:var(--serif); font-size:19px; margin:0; letter-spacing:.06em; font-weight:700}
+  .brand .sub{font-size:12px; color:var(--ink-mute); letter-spacing:.10em; margin-top:1px}
+  nav{margin-left:auto; display:flex; gap:6px; padding:5px; border:1px solid var(--line);
+      border-radius:999px; background:rgba(18,26,36,.72)}
+  nav button{
+    border:0; background:transparent; color:var(--ink-dim); font-family:inherit; font-size:13px;
+    padding:7px 15px; border-radius:999px; cursor:pointer; transition:all 160ms var(--ease);
+    white-space:nowrap;
+  }
+  nav button:hover{color:var(--ink); background:rgba(255,255,255,.05)}
+  nav button[aria-selected="true"]{background:var(--seal); color:#fff; box-shadow:0 4px 14px rgba(217,74,61,.35)}
+
+  /* ============ 通用卡片 ============ */
+  .screen{display:none; animation:fade 240ms var(--ease)}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0)),var(--panel);
+        border:1px solid var(--line); border-radius:var(--r-md)}
+  .card-h{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line-2)}
+  .card-h h2{margin:0; font-size:14px; font-weight:600; letter-spacing:.04em}
+  .card-h .hint{margin-left:auto; font-size:11.5px; color:var(--ink-mute)}
+  .card-b{padding:16px}
+  .eyebrow{font-size:11px; letter-spacing:.18em; color:var(--ink-mute); text-transform:uppercase}
+
+  /* ============ 结算 / 状态标签 ============ */
+  .chip{display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:4px 10px;
+        border-radius:999px; border:1px solid var(--line); color:var(--ink-dim); background:rgba(255,255,255,.03)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor; box-shadow:0 0 8px currentColor}
+  .chip.ok{color:var(--ok); border-color:rgba(53,196,162,.32); background:rgba(53,196,162,.10)}
+  .chip.warn{color:var(--warn); border-color:rgba(245,165,36,.32); background:rgba(245,165,36,.10)}
+  .chip.seal{color:#FF8C7E; border-color:rgba(217,74,61,.38); background:var(--seal-dim)}
+
+  /* ============ 修炼场 ============ */
+  .dojo{display:grid; grid-template-columns:1.62fr .94fr; gap:16px}
+  @media (max-width:900px){ .dojo{grid-template-columns:1fr} }
+
+  .stage{
+    position:relative; aspect-ratio:4/3; border-radius:var(--r-md); overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      radial-gradient(120% 80% at 50% 8%, rgba(91,157,255,.10), transparent 60%),
+      linear-gradient(180deg,#0D141C,#080C11);
+  }
+  .stage::after{ /* 引导框 */
+    content:""; position:absolute; inset:12% 22%; border-radius:20px;
+    border:1.5px dashed rgba(255,255,255,.13); pointer-events:none;
+  }
+  .grid-lines{position:absolute; inset:0; opacity:.20;
+    background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);
+    background-size:56px 56px; mask-image:radial-gradient(circle at 50% 45%,#000 30%,transparent 78%)}
+  #handSvg{position:absolute; inset:0; width:100%; height:100%}
+
+  /* 目标印 */
+  .target{position:absolute; top:18px; left:20px; display:flex; align-items:center; gap:12px}
+  .target .glyph{
+    font-family:var(--serif); font-size:64px; line-height:1; color:#fff; font-weight:700;
+    text-shadow:0 0 26px rgba(217,74,61,.65), 0 4px 18px rgba(0,0,0,.7);
+    transition:transform 220ms var(--ease), color 220ms var(--ease);
+  }
+  .target .glyph.flash{transform:scale(1.18); color:var(--gold)}
+  .target .meta{font-size:12px; color:var(--ink-dim); letter-spacing:.06em}
+  .target .meta b{display:block; color:var(--ink); font-size:13px; font-family:var(--serif); letter-spacing:.14em}
+
+  /* HUD 右下：环 */
+  .hud{position:absolute; right:18px; bottom:16px; display:flex; align-items:center; gap:14px}
+  .ring{width:104px;height:104px; position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .ring-label{position:absolute; inset:0; display:grid; place-items:center; text-align:center}
+  .ring .ring-label b{font-family:var(--mono); font-size:18px; letter-spacing:.02em}
+  .ring .ring-label span{display:block; font-size:10px; color:var(--ink-mute); letter-spacing:.16em}
+  .hud .status{font-size:12.5px; color:var(--ink-dim); max-width:132px}
+
+  /* 左下单印确认进度条（教学提示） */
+  .teachbar{position:absolute; left:20px; bottom:18px; max-width:56%}
+  .teachbar .t{font-size:12px; color:var(--ink-dim); margin-bottom:7px}
+  .teachbar .bar{height:6px; border-radius:3px; background:rgba(255,255,255,.10); overflow:hidden}
+  .teachbar .fill{height:100%; width:42%; border-radius:3px;
+    background:linear-gradient(90deg,var(--seal),var(--gold)); transition:width 320ms var(--ease)}
+
+  /* 分数板 */
+  .kpi{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .kpi .box{border:1px solid var(--line-2); border-radius:var(--r-sm); padding:12px 13px;
+            background:rgba(255,255,255,.024)}
+  .kpi .box .l{font-size:11px; color:var(--ink-mute); letter-spacing:.12em}
+  .kpi .box .v{font-family:var(--mono); font-size:27px; line-height:1.25; font-variant-numeric:tabular-nums}
+  .kpi .box .v small{font-size:13px; color:var(--ink-mute); font-family:var(--sans); margin-left:3px}
+  .kpi .box.gold .v{color:var(--gold)} .kpi .box.ok .v{color:var(--ok)}
+
+  /* 概率条 */
+  .probs{display:flex; flex-direction:column; gap:11px}
+  .prob-row{display:grid; grid-template-columns:52px 1fr 46px; align-items:center; gap:10px}
+  .prob-row .n{font-family:var(--serif); font-size:17px; color:var(--ink)}
+  .prob-row .track{height:8px; border-radius:4px; background:rgba(255,255,255,.09); overflow:hidden}
+  .prob-row .b{height:100%; border-radius:4px; width:0;
+    transition:width 340ms var(--ease); background:linear-gradient(90deg,#7A8AA0,#AEBBCC)}
+  .prob-row.top .b{background:linear-gradient(90deg,var(--seal),#FF8C7E)}
+  .prob-row .p{font-family:var(--mono); font-size:12.5px; color:var(--ink-dim); text-align:right;
+    font-variant-numeric:tabular-nums}
+  .prob-row.top .p{color:#FF9C8D}
+
+  /* 精细反馈 */
+  .advice{border-left:2px solid var(--warn); padding:9px 0 9px 12px; font-size:13px; color:#F0D6A8;
+          background:linear-gradient(90deg,rgba(245,165,36,.09),transparent); border-radius:0 8px 8px 0}
+
+  /* ============ 采集页 ============ */
+  .collect{display:grid; grid-template-columns:.92fr 1.4fr; gap:16px}
+  @media (max-width:900px){ .collect{grid-template-columns:1fr} }
+  .seal-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .seal-cell{position:relative; aspect-ratio:1; display:grid; place-items:center; cursor:pointer;
+    border-radius:var(--r-sm); border:1px solid var(--line-2); background:rgba(255,255,255,.02);
+    font-family:var(--serif); font-size:25px; color:var(--ink-dim);
+    transition:all 160ms var(--ease)}
+  .seal-cell:hover{border-color:rgba(255,255,255,.22); color:var(--ink)}
+  .seal-cell.on{border-color:var(--seal); color:#fff; background:var(--seal-dim);
+                box-shadow:0 0 0 1px rgba(217,74,61,.4) inset}
+  .seal-cell .n{position:absolute; right:5px; bottom:3px; font-family:var(--mono); font-size:9px;
+                color:var(--ink-mute); letter-spacing:0}
+  .seal-cell.on .n{color:#FF9C8D}
+  .seal-cell.empty{opacity:.42; cursor:not-allowed}
+
+  .big-count{display:flex; align-items:baseline; gap:8px; font-family:var(--mono)}
+  .big-count .a{font-size:44px; color:var(--ink); font-variant-numeric:tabular-nums}
+  .big-count .b{font-size:17px; color:var(--ink-mute)}
+  .gauge{height:9px; border-radius:5px; background:rgba(255,255,255,.09); overflow:hidden; margin:10px 0 4px}
+  .gauge .f{height:100%; background:linear-gradient(90deg,var(--ok),#7EE0C7); transition:width 300ms var(--ease)}
+
+  .checklist{display:flex; flex-direction:column; gap:8px}
+  .ck{display:flex; align-items:center; gap:9px; font-size:13px; color:var(--ink-dim)}
+  .ck .i{width:17px;height:17px;border-radius:50%; display:grid;place-items:center; font-size:10px;
+         background:rgba(53,196,162,.16); color:var(--ok); border:1px solid rgba(53,196,162,.35)}
+  .ck.bad .i{background:rgba(245,165,36,.16); color:var(--warn); border-color:rgba(245,165,36,.35)}
+  .ck b{color:var(--ink); font-weight:600}
+  .mini-stage{position:relative; aspect-ratio:16/10; border-radius:var(--r-sm); overflow:hidden;
+    border:1px solid var(--line-2); background:linear-gradient(180deg,#0D141C,#080C11)}
+
+  /* ============ 报告页 ============ */
+  .metric-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+  @media (max-width:900px){ .metric-grid{grid-template-columns:repeat(2,1fr)} }
+  .metric{border:1px solid var(--line-2); border-radius:var(--r-sm); padding:14px;
+          background:rgba(255,255,255,.024)}
+  .metric .l{font-size:11px; color:var(--ink-mute); letter-spacing:.12em; margin-bottom:6px}
+  .metric .v{font-family:var(--mono); font-size:29px; line-height:1.1; font-variant-numeric:tabular-nums}
+  .metric .d{font-size:11.5px; color:var(--ink-mute); margin-top:5px}
+  .metric.hero .v{color:var(--ok)} .metric.warnc .v{color:var(--warn)}
+
+  table.cm{border-collapse:separate; border-spacing:3px; font-family:var(--mono); font-size:12.5px; width:100%}
+  table.cm th{font-family:var(--serif); font-weight:600; color:var(--ink-dim); font-size:14px;
+              padding:4px 0; letter-spacing:.04em}
+  table.cm td{text-align:center; padding:9px 0; border-radius:7px; color:#fff;
+              font-variant-numeric:tabular-nums; border:1px solid transparent}
+  table.cm td.diag{border-color:rgba(53,196,162,.30)}
+
+  .barcompare{display:flex; flex-direction:column; gap:14px}
+  .bc-row .t{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-dim); margin-bottom:6px}
+  .bc-row .t b{color:var(--ink); font-family:var(--mono); font-size:13.5px}
+  .bc-row .track{height:12px; border-radius:6px; background:rgba(255,255,255,.09); overflow:hidden}
+  .bc-row .b{height:100%; border-radius:6px; transition:width 420ms var(--ease)}
+  .bc-row.a .b{background:linear-gradient(90deg,#4C7FA8,#9CC6E8)}
+  .bc-row.b .b{background:linear-gradient(90deg,var(--ok),#7EE0C7)}
+
+  /* 脚注 */
+  footer{margin-top:26px; display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+         font-size:11.5px; color:var(--ink-mute); border-top:1px solid var(--line-2); padding-top:14px}
+  footer code{font-family:var(--mono); background:rgba(255,255,255,.06); padding:2px 6px;
+              border-radius:5px; color:var(--ink-dim)}
+  kbd{font-family:var(--mono); font-size:10.5px; border:1px solid var(--line); border-bottom-width:2px;
+      border-radius:5px; padding:1px 5px; color:var(--ink-dim); background:rgba(255,255,255,.04)}
+  .note{font-size:11.5px; color:var(--ink-mute); margin-top:10px; line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">印</div>
+      <div>
+        <h1>结印 · 交互学习系统</h1>
+        <div class="sub">AI 姿态识别 · 前端设计原型 v1.0</div>
+      </div>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-go="dojo" aria-selected="true">修炼场</button>
+      <button role="tab" data-go="collect">采集工作台</button>
+      <button role="tab" data-go="report">评测报告</button>
+      <button role="tab" data-go="boot">启动自检</button>
+    </nav>
+  </header>
+
+  <!-- ============================================================ 修炼场 -->
+  <section class="screen active" id="s-dojo">
+    <div class="dojo">
+
+      <!-- 摄像头舞台 -->
+      <div class="card" style="overflow:hidden">
+        <div class="card-h">
+          <h2>修炼场 · 单印练习</h2>
+          <span class="chip seal" id="stateChip"><span class="dot"></span><span id="stateText">识别中…</span></span>
+          <span class="hint" style="margin-left:auto">640×480 · <span id="fps">31</span> FPS</span>
+        </div>
+
+        <div class="stage">
+          <div class="grid-lines"></div>
+          <svg id="handSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.4" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g id="bones" filter="url(#glow)" stroke-width="1.5" stroke-linecap="round" fill="none"></g>
+            <g id="joints"></g>
+          </svg>
+
+          <div class="target">
+            <div class="glyph" id="targetGlyph">子</div>
+            <div class="meta"><b>子印</b>目标手型 · 第 3 / 12</div>
+          </div>
+
+          <div class="teachbar">
+            <div class="t">保持手型 <b id="dwell">0</b> / 600 ms</div>
+            <div class="bar"><div class="fill" id="teachFill" style="width:0%"></div></div>
+          </div>
+
+          <div class="hud">
+            <div class="status" id="statusText">把手放进虚线框内</div>
+            <div class="ring">
+              <svg viewBox="0 0 100 100" width="104" height="104">
+                <circle cx="50" cy="50" r="43" stroke="rgba(255,255,255,.10)" stroke-width="7" fill="none"/>
+                <circle id="ringArc" cx="50" cy="50" r="43" stroke="#D94A3D" stroke-width="7" fill="none"
+                        stroke-linecap="round" stroke-dasharray="270" stroke-dashoffset="270"
+                        style="transition:stroke-dashoffset 120ms linear,stroke 200ms"/>
+              </svg>
+              <div class="ring-label"><div><b id="ringPct">0%</b><span>HOLD</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右栏 -->
+      <div style="display:flex; flex-direction:column; gap:16px">
+
+        <div class="card">
+          <div class="card-h"><h2>本轮成绩</h2><span class="hint">localStorage 存档</span></div>
+          <div class="card-b kpi">
+            <div class="box"><div class="l">得分 SCORE</div><div class="v" id="score">0</div></div>
+            <div class="box gold"><div class="l">连击 COMBO</div><div class="v" id="combo">0<small>×</small></div></div>
+            <div class="box ok"><div class="l">命中 HIT</div><div class="v" id="hit">0</div></div>
+            <div class="box"><div class="l">平均响应</div><div class="v">1.2<small>s</small></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h2>置信度分布 Top-3</h2><span class="hint">透明化不确定性</span></div>
+          <div class="card-b">
+            <div class="probs" id="probs"></div>
+            <div class="note">概率分散时如实展示，而不是强行给答案 —— 让使用者看见「子 / 丑 天生相近」这件事本身。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h2>精细反馈</h2><span class="hint">vs 标准手型模板</span></div>
+          <div class="card-b" style="display:flex; flex-direction:column; gap:9px">
+            <div class="advice">无名指再收一点 · 当前伸展度 0.62，模板 0.44</div>
+            <div class="advice" style="border-color:var(--ok); color:#B6EBDD;
+                 background:linear-gradient(90deg,rgba(53,196,162,.09),transparent)">中指角度已匹配 ✓</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="note">
+      <kbd>Esc</kbd> 复位分数与状态机 ·&nbsp; <kbd>S</kbd> 截图存档（展板素材） ·&nbsp;
+      <kbd>D</kbd> 演示模式（UI 放大 150%，放宽 enter_conf 到 0.62）
+      <br />※ 本页为交互原型：状态按预设节奏自动流转以展示手感，骨架与数字为模拟数据，不代表真实识别结果。
+    </div>
+  </section>
+
+  <!-- ============================================================ 采集工作台 -->
+  <section class="screen" id="s-collect">
+    <div class="collect">
+
+      <div class="card">
+        <div class="card-h"><h2>选择目标印</h2><span class="hint">MVP 4 类</span></div>
+        <div class="card-b">
+          <div class="seal-grid" id="sealGrid"></div>
+          <div class="note">灰色为未开放类别（第二批采集）。每类目标 <b style="color:var(--ink)">120</b> 帧。</div>
+
+          <div style="margin-top:18px">
+            <div class="eyebrow">当前进度 · 丑</div>
+            <div class="big-count"><span class="a" id="cntNow">87</span><span class="b">/ 120 帧</span></div>
+            <div class="gauge"><div class="f" id="cntBar" style="width:72.5%"></div></div>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap">
+              <span class="chip ok"><span class="dot"></span>稳定性门控：连续 5 帧</span>
+              <span class="chip">右手 ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:16px">
+        <div class="card">
+          <div class="card-h">
+            <h2>实时预览</h2>
+            <span class="chip ok"><span class="dot"></span>检测正常</span>
+            <span class="hint" style="margin-left:auto">保存间隔 150 ms · 自动去重</span>
+          </div>
+          <div class="card-b">
+            <div class="mini-stage">
+              <div class="grid-lines"></div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"
+                   style="position:absolute;inset:0;width:100%;height:100%">
+                <defs>
+                  <filter id="glow2" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="1.2" result="b"/>
+                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <g id="miniBones" filter="url(#glow2)" stroke-width="1.6" stroke-linecap="round" fill="none"></g>
+                <g id="miniJoints"></g>
+              </svg>
+            </div>
+            <div class="note">彩虹骨骼：拇指赤 · 食指紫 · 中指绿 · 无名指黄 · 小指青 —— 一眼判断关键点是否正常。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><h2>采集质量检查</h2><span class="hint">不过不训练</span></div>
+          <div class="card-b checklist">
+            <div class="ck"><span class="i">✓</span><span>类别均衡 · 最大/最小 <b>1.00</b>（阈值 1.5）</span></div>
+            <div class="ck"><span class="i">✓</span><span>会话覆盖 · 每类 <b>3</b> 个 session（≥3）</span></div>
+            <div class="ck"><span class="i">✓</span><span>缺失值 · <b>0</b> 条</span></div>
+            <div class="ck bad"><span class="i">!</span><span>重复率 <b>7.2%</b>（阈值 ≤5%）→ 采「丑」时手停太久</span></div>
+            <div class="ck"><span class="i">✓</span><span>硬测试集 · <b>desk_night</b> 已隔离，未进入训练</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 评测报告 -->
+  <section class="screen" id="s-report">
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-h"><h2>评测报告 · 两个口径</h2>
+        <span class="hint">数据源 models/metrics.json · 划分按 session 分组</span></div>
+      <div class="card-b">
+        <div class="metric-grid" style="margin-bottom:18px">
+          <div class="metric hero"><div class="l">跨条件精度（对外口径）</div><div class="v">87.1%</div>
+            <div class="d">desk_night 整组未参与训练</div></div>
+          <div class="metric"><div class="l">同条件精度</div><div class="v">96.4%</div>
+            <div class="d">测试会话与训练同条件</div></div>
+          <div class="metric warnc"><div class="l">误触发</div><div class="v">0.4<small style="font-size:13px">/分</small></div>
+            <div class="d">目标 ≤1.0</div></div>
+          <div class="metric"><div class="l">单帧延迟</div><div class="v">27<small style="font-size:13px">ms</small></div>
+            <div class="d">预算 ≤30 · 渲染节流至 ~30 FPS</div></div>
+        </div>
+
+        <div class="barcompare">
+          <div class="bc-row a">
+            <div class="t"><span>同条件精度</span><b>96.4%</b></div>
+            <div class="track"><div class="b" style="width:96.4%"></div></div>
+          </div>
+          <div class="bc-row b">
+            <div class="t"><span>跨条件精度</span><b>87.1%</b></div>
+            <div class="track"><div class="b" style="width:87.1%"></div></div>
+          </div>
+        </div>
+        <div class="note">两者差距 9.3 个百分点，就是「换个房间换个灯」的代价。对外只宣称 87.1%。</div>
+      </div>
+    </div>
+
+    <div class="dojo" style="grid-template-columns:1fr 1fr">
+      <div class="card">
+        <div class="card-h"><h2>混淆矩阵</h2><span class="hint">行=真实 · 列=预测</span></div>
+        <div class="card-b">
+          <table class="cm" id="cmTable"></table>
+          <div class="note" style="margin-top:12px">
+            注意 <b style="color:var(--seal)">子 → 丑</b> 的 11 例互错：两者手型天生接近。
+            对策不是硬压模型，而是在修炼场里把这一对列为「重点练习」。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>逐类召回</h2><span class="hint">总体高 ≠ 每类都行</span></div>
+        <div class="card-b">
+          <div class="probs" id="recall"></div>
+          <div class="note" style="margin-top:14px">
+            「丑」召回最低（81%），已自动排入重点练习队列。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 启动自检 -->
+  <section class="screen" id="s-boot">
+    <div class="card">
+      <div class="card-h"><h2>启动自检</h2>
+        <span class="chip ok"><span class="dot"></span>全绿 · 可进入演示</span>
+        <span class="hint" style="margin-left:auto">冷启动 2.1 s</span></div>
+      <div class="card-b">
+        <div class="checklist" style="gap:11px">
+          <div class="ck"><span class="i">✓</span><span>摄像头 · 640×480 · <b>Logitech C270</b></span></div>
+          <div class="ck"><span class="i">✓</span><span>手部关键点模型 · <b>本地</b> vendor/wasm（不访问 CDN）</span></div>
+          <div class="ck"><span class="i">✓</span><span>分类模型 · <b>seal_mlp.tflite v1.3</b> · 12 类 · 18 KB int8</span></div>
+          <div class="ck"><span class="i">✓</span><span>归一化一致性 · Python↔JS 黄金向量 max|Δ| = <b>3e-7</b></span></div>
+          <div class="ck"><span class="i">✓</span><span>音效 · WebAudio 已预解码 4 个 buffer</span></div>
+          <div class="ck"><span class="i">✓</span><span>兜底视频 · demo_fallback.mp4 就绪（仍走真实识别流水线）</span></div>
+          <div class="ck"><span class="i">✓</span><span>网络 · <b>已断开</b>，全部资源本地化验证通过</span></div>
+          <div class="ck"><span class="i">✓</span><span>性能基准 · 预热 20 帧后 <b>31 FPS</b></span></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap">
+          <button class="chip seal" style="cursor:pointer; font-size:13px; padding:9px 18px"
+                  data-go="dojo"><span class="dot"></span>进入修炼场</button>
+          <button class="chip" style="cursor:pointer; font-size:13px; padding:9px 18px">切换备用引擎（Python）</button>
+        </div>
+        <div class="note">
+          任一检查未通过时，此处显示具体的中文动作建议（如「摄像头被占用，请关闭其他会议软件」），
+          而不是抛技术错误码 —— 使用者是学生与家长。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>前端设计原型 · 与 <code>DESIGN.md</code> §5 设计系统一致</span>
+    <span>离线可用 · 无外部依赖</span>
+    <span>深墨 + 朱红 · 投影字 ≥96px · 对比度 ≥4.5:1</span>
+  </footer>
+</div>
+
+<script>
+/* ==================== 手部骨架（MediaPipe 21 点拓扑） ==================== */
+const HAND_PTS = [
+  [50,93],                                   // 0 wrist
+  [38,86],[31,80],[26,73],[22,66],           // 1-4  拇指
+  [41,67],[40,55],[40,46],[40,37],           // 5-8  食指
+  [51,65],[51,52],[51,42],[51,33],           // 9-12 中指
+  [60,67],[62,57],[63,51],[64,45],           // 13-16 无名指
+  [68,72],[71,66],[73,61],[75,57]            // 17-20 小指
+];
+const BONES = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+];
+const FINGER_COLOR = { 0:'#FF8A00', 1:'#A855F7', 2:'#22C55E', 3:'#EAB308', 4:'#22D3EE' };
+const boneColor = (i) => (i < 4 ? FINGER_COLOR[0] : i < 8 ? FINGER_COLOR[1]
+                       : i < 12 ? FINGER_COLOR[2] : i < 16 ? FINGER_COLOR[3]
+                       : i < 20 ? FINGER_COLOR[4] : '#8FA0B5');
+const jointColor = (p) => (p <= 4 ? FINGER_COLOR[0] : p <= 8 ? FINGER_COLOR[1]
+                        : p <= 12 ? FINGER_COLOR[2] : p <= 16 ? FINGER_COLOR[3]
+                        : FINGER_COLOR[4]);
+
+function drawHand(gBones, gJoints, pts, alpha = 1) {
+  gBones.innerHTML = '';
+  gJoints.innerHTML = '';
+  BONES.forEach((pair, i) => {
+    const a = pts[pair[0]], b = pts[pair[1]];
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]);
+    l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+    l.setAttribute('stroke', boneColor(i));
+    l.setAttribute('opacity', alpha);
+    gBones.appendChild(l);
+  });
+  pts.forEach((p, i) => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]);
+    c.setAttribute('r', i === 0 ? 1.9 : 1.25);
+    c.setAttribute('fill', i === 0 ? '#E9EEF5' : jointColor(i));
+    c.setAttribute('opacity', alpha);
+    gJoints.appendChild(c);
+  });
+}
+// 主舞台：整体轻微放大并居中（保留手势可读性）
+const stagePts = HAND_PTS.map(([x, y]) => [50 + (x - 50) * 1.28, 47 + (y - 60) * 1.28]);
+drawHand(document.getElementById('bones'), document.getElementById('joints'), stagePts);
+drawHand(document.getElementById('miniBones'), document.getElementById('miniJoints'), HAND_PTS);
+
+/* ==================== 顶部导航 ==================== */
+document.querySelectorAll('[data-go]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const go = btn.dataset.go;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('s-' + go).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b =>
+      b.setAttribute('aria-selected', String(b.dataset.go === go)));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+/* ==================== 修炼场状态机演示 ==================== */
+const STAGES = [
+  { state: 'TRACKING',  chip: 'chip',      text: '识别中…',      status: '把手放进虚线框内', ms: 900,  fill: 0    },
+  { state: 'CANDIDATE', chip: 'chip seal', text: '保持住',       status: '正在确认手型…',   ms: 1500, fill: 1    },
+  { state: 'CONFIRMED', chip: 'chip ok',   text: '「子」印成',   status: '确认成功 · 连击 +1', ms: 850, fill: 1    }
+];
+const el = id => document.getElementById(id);
+const glyph = el('targetGlyph'), ring = el('ringArc'), ringPct = el('ringPct');
+const teach = el('teachFill'), dwellEl = el('dwell'), chip = el('stateChip');
+const scoreEl = el('score'), comboEl = el('combo'), hitEl = el('hit');
+
+let idx = 0, score = 0, combo = 0, hits = 0, pendingMsg = '';
+
+const PROB_SETS = {
+  TRACKING:  [['子', .58], ['丑', .27], ['寅', .09]],
+  CANDIDATE: [['子', .82], ['丑', .12], ['寅', .04]],
+  CONFIRMED: [['子', .95], ['丑', .03], ['寅', .01]]
+};
+function renderProbs(set) {
+  el('probs').innerHTML = set.map(([n, p], i) => `
+    <div class="prob-row ${i === 0 ? 'top' : ''}">
+      <div class="n">${n}</div>
+      <div class="track"><div class="b" style="width:${(p * 100).toFixed(0)}%"></div></div>
+      <div class="p">${p.toFixed(2)}</div>
+    </div>`).join('');
+}
+
+function resetRing() {
+  ring.style.transition = 'none';
+  ring.setAttribute('stroke-dashoffset', '270');
+  ringPct.textContent = '0%';
+  dwellEl.textContent = '0';
+  teach.style.width = '0%';
+}
+
+function step() {
+  const s = STAGES[idx];
+  el('stateText').textContent = s.text;
+  el('stateChip').className = s.chip;
+  el('statusText').textContent = pendingMsg || s.status;
+  pendingMsg = '';
+  renderProbs(PROB_SETS[s.state]);
+
+  if (s.state === 'CONFIRMED') {
+    glyph.classList.add('flash');
+    setTimeout(() => glyph.classList.remove('flash'), 600);
+    combo += 1; hits += 1; score += 100 * combo;
+    scoreEl.textContent = score;
+    comboEl.innerHTML = combo + '<small>×</small>';
+    hitEl.textContent = hits;
+    ring.setAttribute('stroke', '#35C4A2');
+  } else {
+    ring.setAttribute('stroke', '#D94A3D');
+  }
+
+  // 进度环
+  if (s.fill) {
+    ring.style.transition = 'stroke-dashoffset 120ms linear, stroke 200ms';
+    const t0 = performance.now();
+    (function anim(now) {
+      const k = Math.min(1, (now - t0) / (s.state === 'CANDIDATE' ? 600 : 260));
+      ring.setAttribute('stroke-dashoffset', (270 * (1 - k)).toFixed(1));
+      ringPct.textContent = Math.round(k * 100) + '%';
+      dwellEl.textContent = Math.round(k * 600);
+      teach.style.width = (k * 100) + '%';
+      if (k < 1) requestAnimationFrame(anim);
+    })(t0);
+  } else {
+    resetRing();
+  }
+
+  setTimeout(() => {
+    const next = (idx + 1) % STAGES.length;
+    // 进入新的一轮时，偶尔演示一次「失败 + 精细反馈」
+    if (next === 0 && Math.random() < 0.34) {
+      pendingMsg = '不是「子」哦 · 无名指再收一点';
+      combo = 0;
+      comboEl.innerHTML = '0<small>×</small>';
+    }
+    idx = next;
+    step();
+  }, s.ms);
+}
+// 初始归零后启动
+ring.setAttribute('stroke-dashoffset', '270');
+setTimeout(step, 500);
+
+/* FPS 轻微浮动，避免看起来是静态图 */
+setInterval(() => {
+  el('fps').textContent = 29 + Math.round(Math.random() * 3);
+}, 1400);
+
+/* ==================== 采集页：印位网格 ==================== */
+const SEALS = [
+  ['子', 120, true], ['丑', 87, true], ['寅', 120, true], ['卯', 120, true],
+  ['辰', 0, false], ['巳', 0, false], ['午', 0, false], ['未', 0, false],
+  ['申', 0, false], ['酉', 0, false], ['戌', 0, false], ['亥', 0, false]
+];
+el('sealGrid').innerHTML = SEALS.map(([n, c, open], i) => `
+  <div class="seal-cell ${open ? '' : 'empty'} ${i === 1 ? 'on' : ''}">
+    ${n}<span class="n">${open ? c : '—'}</span>
+  </div>`).join('');
+
+/* ==================== 报告页：混淆矩阵 + 召回 ==================== */
+const CLS = ['子', '丑', '寅', '卯'];
+const CM = [
+  [ 92,  11,   2,   3],
+  [  9,  78,   6,   7],
+  [  2,   5,  95,   4],
+  [  3,   6,   3,  92]
+];
+const maxV = 100;
+el('cmTable').innerHTML =
+  '<tr><th></th>' + CLS.map(c => `<th>${c}</th>`).join('') + '</tr>' +
+  CM.map((row, i) => '<tr><th>' + CLS[i] + '</th>' + row.map((v, j) => {
+    const a = 0.10 + 0.78 * (v / maxV);
+    const bg = i === j ? `rgba(53,196,162,${a})` : `rgba(217,74,61,${a * 0.9})`;
+    return `<td class="${i === j ? 'diag' : ''}" style="background:${bg}">${v}</td>`;
+  }).join('') + '</tr>').join('');
+
+const RECALL = [['子', .92], ['丑', .81], ['寅', .94], ['卯', .91]];
+el('recall').innerHTML = RECALL.map(([n, p], i) => `
+  <div class="prob-row ${p < .85 ? 'top' : ''}">
+    <div class="n">${n}</div>
+    <div class="track"><div class="b" style="width:0%"></div></div>
+    <div class="p">${(p * 100).toFixed(0)}%</div>
+  </div>`).join('');
+requestAnimationFrame(() => {
+  document.querySelectorAll('#recall .b').forEach((b, i) => {
+    b.style.width = (RECALL[i][1] * 100) + '%';
+  });
+});
+</script>
+</body>
+</html>

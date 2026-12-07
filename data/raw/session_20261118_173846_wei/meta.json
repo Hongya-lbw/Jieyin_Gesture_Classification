@@ -1,0 +1,15 @@
+{
+  "session_id": "session_20261118_173846_wei",
+  "label": "wei",
+  "label_cn": "未",
+  "bg_tag": "desk_day",
+  "dist_tag": "mid",
+  "samples": 120,
+  "elapsed_sec": 61.5,
+  "closed_at": "2026-11-18T17:39:47",
+  "resolution": [
+    640,
+    480
+  ],
+  "via": "web"
+}

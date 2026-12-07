@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D94A3D'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff'%3E%E5%8D%B0%3C/text%3E%3C/svg%3E" />
+<title>结印 · 采集与识别工作台</title>
+<style>
+  :root{
+    --bg:#0A0E13; --panel:#121A24; --panel2:#0F1620; --panel3:#151F2B;
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.06);
+    --ink:#E9EEF5; --dim:#94A3B5; --mute:#5E6B7C;
+    --seal:#D94A3D; --sealDim:rgba(217,74,61,.16);
+    --gold:#E8C06A; --ok:#35C4A2; --warn:#F5A524; --bad:#E5484D; --blue:#5B9DFF;
+    --r2:16px; --r3:22px; --ease:cubic-bezier(.2,.8,.2,1);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+    --sans:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;
+    background-image:
+      radial-gradient(900px 460px at 8% -10%,rgba(217,74,61,.14),transparent 62%),
+      radial-gradient(700px 380px at 96% -4%,rgba(91,157,255,.08),transparent 60%),
+      radial-gradient(900px 500px at 50% 112%,rgba(53,196,162,.06),transparent 70%);
+    background-repeat:no-repeat;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1360px;margin:0 auto;padding:20px 22px 48px}
+
+  /* ================= 顶栏 ================= */
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--seal),#8E2A22);font-family:var(--serif);
+    font-size:26px;font-weight:700;color:#fff;box-shadow:0 10px 26px rgba(217,74,61,.32);
+    user-select:none;flex:none}
+  h1{font-family:var(--serif);font-size:19px;margin:0;letter-spacing:.06em}
+  .sub{font-size:11px;color:var(--mute);letter-spacing:.14em;margin-top:2px}
+  .modeTabs{display:flex;gap:6px;margin-left:8px;background:rgba(255,255,255,.04);
+    border:1px solid var(--line2);padding:4px;border-radius:12px}
+  .modeTabs button{font-family:inherit;font-size:12.5px;padding:7px 14px;border-radius:9px;
+    border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer;
+    transition:all .15s var(--ease)}
+  .modeTabs button:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+  .modeTabs button.on{background:var(--sealDim);border-color:rgba(217,74,61,.45);color:#FFB4A8}
+  .stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;
+    color:var(--dim);background:rgba(255,255,255,.03);font-family:var(--mono);
+    display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .pill b{color:var(--ink);font-weight:600}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+  .pill.ok{color:var(--ok);border-color:rgba(53,196,162,.34);background:rgba(53,196,162,.1)}
+  .pill.ok .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .pill.warn{color:var(--warn);border-color:rgba(245,165,36,.34);background:rgba(245,165,36,.1)}
+  .pill.warn .dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .pill.bad{color:var(--bad);border-color:rgba(229,72,77,.38);background:rgba(229,72,77,.1)}
+  .pill.bad .dot{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+
+  /* ================= 通用 ================= */
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0)),var(--panel);
+    border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,.22)}
+  .card-h{display:flex;align-items:center;gap:9px;padding:12px 16px;border-bottom:1px solid var(--line2);
+    min-height:48px;flex-wrap:wrap}
+  .card-h h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.05em}
+  .card-h .hint{margin-left:auto;font-size:11.5px;color:var(--mute);font-weight:400}
+  .card-b{padding:16px}
+  button{font-family:inherit;font-size:13px;padding:9px 16px;border-radius:11px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+    transition:all .16s var(--ease);white-space:nowrap}
+  button:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+  button:disabled{opacity:.36;cursor:not-allowed}
+  button.primary{background:var(--seal);border-color:transparent;color:#fff;
+    box-shadow:0 7px 20px rgba(217,74,61,.3)}
+  button.primary:hover:not(:disabled){filter:brightness(1.09)}
+  button.ghost{background:transparent}
+  button.sm{font-size:11.5px;padding:6px 11px;border-radius:9px}
+  button.good{background:rgba(53,196,162,.16);border-color:rgba(53,196,162,.4);color:#A9EBDA}
+
+  select,input[type=number],input[type=text]{background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;
+    font-size:13px;outline:none;min-width:0;transition:border-color .15s}
+  select:focus,input:focus{border-color:rgba(217,74,61,.6);box-shadow:0 0 0 3px rgba(217,74,61,.1)}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field>label{font-size:10.5px;color:var(--mute);letter-spacing:.1em;white-space:nowrap}
+
+  /* ================= 摄像头提示 ================= */
+  .camBar{display:none;margin-bottom:14px;padding:10px 14px;border-radius:12px;
+    background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);color:#F6DCAE;
+    font-size:12.5px;line-height:1.65}
+  .camBar.show{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .camBar .grow{flex:1 1 420px;min-width:0}
+  .camBar code{font-family:var(--mono);background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px}
+  details.help{margin-top:10px;font-size:12px;color:var(--dim);line-height:1.75}
+  details.help summary{cursor:pointer;color:var(--gold);font-size:12px;outline:none}
+  details.help ol{margin:6px 0 0;padding-left:20px}
+
+  /* ================= 布局 ================= */
+  .main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:16px}
+  @media (max-width:1040px){.main{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  body[data-mode="collect"] .only-infer{display:none!important}
+  body[data-mode="infer"] .only-collect{display:none!important}
+
+  /* ================= 画面 ================= */
+  .stage{position:relative;aspect-ratio:4/3;background:linear-gradient(180deg,#0D141C,#070B10);overflow:hidden}
+  .stage img{width:100%;height:100%;object-fit:cover;display:block}
+  .stage .guide{position:absolute;inset:9% 20%;border:1.5px dashed rgba(255,255,255,.13);
+    border-radius:24px;pointer-events:none;transition:border-color .25s}
+  .stage.hot .guide{border-color:rgba(53,196,162,.55)}
+  .stage .nofeed{position:absolute;inset:0;display:none;place-items:center;text-align:center;
+    background:repeating-linear-gradient(45deg,#0B1016,#0B1016 14px,#0C1219 14px,#0C1219 28px)}
+  .stage.nofeed .nofeed{display:grid}
+  .nofeed .t{font-family:var(--serif);font-size:16px;color:var(--dim);letter-spacing:.1em}
+  .nofeed .s{font-size:12px;color:var(--mute);margin-top:8px}
+
+  .hud{position:absolute;left:16px;top:14px;display:flex;align-items:center;gap:12px;
+    background:rgba(8,12,17,.66);padding:9px 17px 9px 13px;border-radius:18px;
+    border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(3px);max-width:72%}
+  .hud .glyph{font-family:var(--serif);font-size:56px;line-height:1;font-weight:700;
+    min-width:56px;text-align:center;text-shadow:0 0 26px rgba(217,74,61,.55)}
+  .hud .meta{min-width:0}
+  .hud .meta b{display:block;font-family:var(--serif);font-size:16px;letter-spacing:.1em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud .meta span{display:block;font-size:11.5px;color:var(--dim);margin-top:4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .ringBox{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;
+    background:rgba(8,12,17,.55);border-radius:18px;padding:8px 14px 8px 8px;backdrop-filter:blur(3px)}
+  .ringBox svg{transform:rotate(-90deg)}
+  .ringBox .val{min-width:64px;text-align:center;line-height:1.1}
+  .ringBox .val b{font-family:var(--mono);font-size:19px}
+  .ringBox .val span{display:block;font-size:9px;color:var(--mute);letter-spacing:.14em;margin-top:3px}
+  .ringBox .txt{max-width:170px;font-size:12px;line-height:1.4}
+  .ringBox .txt b{display:block;font-size:12.5px;margin-bottom:2px}
+  .ringBox .txt span{color:var(--dim);font-size:11px}
+
+  .banner{position:absolute;left:16px;bottom:14px;right:190px;font-size:12.5px;display:none;
+    background:rgba(245,165,36,.15);border-left:3px solid var(--warn);color:#F6DCAE;
+    padding:8px 12px;border-radius:0 9px 9px 0;line-height:1.55;backdrop-filter:blur(3px)}
+  .banner.show{display:block}
+  .banner.ok{background:rgba(53,196,162,.14);border-color:var(--ok);color:#B9EEDF}
+  .banner.hint{background:rgba(91,157,255,.13);border-color:var(--blue);color:#C6D9F7}
+  .banner.bad{background:rgba(229,72,77,.16);border-color:var(--bad);color:#FFC4C5}
+
+  .targetTag{position:absolute;right:14px;top:14px;font-size:12px;color:#FFDCA0;
+    background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.35);
+    padding:6px 12px;border-radius:999px;display:none}
+  .targetTag.show{display:block}
+  .targetTag b{font-family:var(--serif);font-size:15px;letter-spacing:.1em}
+
+  .pausedTag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-family:var(--serif);font-size:24px;letter-spacing:.4em;padding:11px 24px 11px 32px;
+    color:#FFE4B8;background:rgba(11,15,20,.72);border:1px solid rgba(245,165,36,.45);
+    border-radius:14px;display:none;pointer-events:none}
+  .stage.paused .pausedTag{display:block}
+  .flash{position:absolute;inset:0;display:grid;place-items:center;font-size:104px;color:#7EE0C7;
+    opacity:0;pointer-events:none;text-shadow:0 0 40px rgba(53,196,162,.8)}
+  .flash.show{animation:pop .7s var(--ease)}
+  @keyframes pop{
+    0%{opacity:0;transform:scale(.6)}
+    25%{opacity:1;transform:scale(1.05)}
+    100%{opacity:0;transform:scale(1.25)}
+  }
+
+  /* ================= 类别网格 ================= */
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+  @media (max-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1px;aspect-ratio:1/1.05;padding:7px 4px 12px;border:1px solid var(--line2);border-radius:11px;
+    background:rgba(255,255,255,.02);color:var(--dim);cursor:pointer;transition:all .15s var(--ease);
+    font-family:var(--sans)}
+  .cell:hover{border-color:rgba(255,255,255,.24);color:var(--ink);background:rgba(255,255,255,.05)}
+  .cell .g{font-family:var(--serif);font-size:22px;line-height:1.1}
+  .cell .id{font-family:var(--mono);font-size:8.5px;color:var(--mute)}
+  .cell .cnt{font-family:var(--mono);font-size:9px;color:var(--mute);position:absolute;bottom:4px}
+  .cell .mini{position:absolute;left:7px;right:7px;bottom:2px;height:2px;border-radius:2px;
+    background:rgba(255,255,255,.07);overflow:hidden}
+  .cell .mini i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+  .cell.on{border-color:var(--seal);color:#fff;background:var(--sealDim);
+    box-shadow:inset 0 0 0 1px rgba(217,74,61,.45)}
+  .cell.on .id,.cell.on .cnt{color:#FFB4A8}
+  .cell .live{position:absolute;right:6px;top:5px;width:5px;height:5px;border-radius:50%;
+    background:var(--ok);display:none}
+  .cell.on .live{display:block}
+
+  .targetGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .targetGrid .cell{aspect-ratio:1/1.04}
+  .targetGrid .cell .g{font-size:21px}
+
+  /* ================= 采集控制 ================= */
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .fields .field.wide{grid-column:1/-1}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+  .bigrow{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);margin-top:2px}
+  .bigrow .n{font-size:40px;font-variant-numeric:tabular-nums;line-height:1}
+  .bigrow .of{font-size:13px;color:var(--mute)}
+  .bigrow .of b{color:var(--dim);font-size:15px}
+  .bigrow .eta{margin-left:auto;font-size:12px;color:var(--dim);font-family:var(--sans)}
+  .bar{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 4px}
+  .bar>i{display:block;height:100%;width:0;border-radius:5px;
+    background:linear-gradient(90deg,var(--ok),#7EE0C7);transition:width .3s var(--ease)}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:11.5px;color:var(--mute)}
+  .meta code{font-family:var(--mono);color:var(--dim);font-size:11px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+    color:var(--dim);font-family:var(--sans)}
+  .badge.live{color:#A9EBDA;border-color:rgba(53,196,162,.4);background:rgba(53,196,162,.12)}
+  .badge.pause{color:#FFDCA0;border-color:rgba(245,165,36,.4);background:rgba(245,165,36,.12)}
+
+  .lights{display:flex;flex-direction:column;gap:9px}
+  .lit{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--dim)}
+  .lit .d{width:9px;height:9px;border-radius:50%;background:#33404F;flex:none;transition:all .18s}
+  .lit.on{color:var(--ink)} .lit.on .d{background:var(--ok);box-shadow:0 0 9px var(--ok)}
+  .lit.warn .d{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+  .lit.bad .d{background:var(--bad);box-shadow:0 0 9px var(--bad)}
+  .lit .v{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mute)}
+  .handinfo{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);
+    border-top:1px solid var(--line2);margin-top:11px;padding-top:10px}
+  .handinfo b{color:var(--dim);font-family:var(--mono);font-weight:500}
+
+  /* ================= 推理 ================= */
+  .top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:12px 16px 14px}
+  .t3{background:rgba(255,255,255,.025);border:1px solid var(--line2);border-radius:11px;padding:9px 11px}
+  .t3 .row{display:flex;align-items:baseline;gap:7px}
+  .t3 .row b{font-family:var(--serif);font-size:17px}
+  .t3 .row span{font-family:var(--mono);font-size:10px;color:var(--mute)}
+  .t3 .row em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .t3 .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 0}
+  .t3 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#F6DCAE);
+    border-radius:3px;transition:width .2s}
+  .t3.first{border-color:rgba(232,192,106,.4);background:rgba(232,192,106,.07)}
+  .top3 .empty{grid-column:1/-1;color:var(--mute);font-size:12px;padding:4px 2px}
+
+  .practiceBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px}
+  .stat{font-size:11.5px;color:var(--mute)}
+  .stat b{display:block;font-family:var(--mono);font-size:19px;color:var(--ink);font-weight:500;margin-top:1px}
+  .practiceBar .spacer{flex:1}
+  .hold{height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin:13px 0 6px}
+  .hold i{display:block;height:100%;width:0;border-radius:5px;
+    background:linear-gradient(90deg,var(--gold),#F6DCAE);transition:width .18s}
+  .hintLine{font-size:12px;color:var(--dim);line-height:1.6;min-height:36px}
+  .hintLine b{color:var(--ink)}
+  .confRow{display:flex;align-items:baseline;font-size:12px;color:var(--mute)}
+  .confRow b{margin-left:auto;font-family:var(--mono);font-size:19px;color:var(--ink);font-weight:500}
+  .details{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);
+    border-top:1px solid var(--line2);padding-top:10px;margin-top:10px}
+  .details b{color:var(--dim);font-family:var(--mono);font-weight:500}
+  .errBox{margin-top:10px;font-size:11.5px;color:#FFB4B6;line-height:1.6;display:none}
+  .errBox.show{display:block}
+
+  /* ================= 计划 / 质检 ================= */
+  .lower{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}
+  @media (max-width:1040px){.lower{grid-template-columns:1fr}}
+  .planrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .planrow .field{flex:1 1 170px}
+  .steps{display:flex;flex-direction:column;gap:6px;margin-top:13px;max-height:190px;overflow:auto}
+  .stp{display:grid;grid-template-columns:20px 38px minmax(0,1fr) 70px;gap:9px;align-items:center;
+    font-size:12px;color:var(--dim);padding:6px 9px;border-radius:8px;border:1px solid transparent}
+  .stp .no{font-family:var(--mono);color:var(--mute);font-size:11px}
+  .stp .cn{font-family:var(--serif);font-size:15px;color:var(--ink)}
+  .stp .cond{font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stp .prog{height:5px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:4px}
+  .stp .prog i{display:block;height:100%;background:var(--gold);width:0}
+  .stp .num{font-family:var(--mono);font-size:11px;text-align:right;color:var(--mute)}
+  .stp.active{border-color:rgba(232,192,106,.45);background:rgba(232,192,106,.07)}
+  .stp.done{color:var(--ok)} .stp.done .prog i{background:var(--ok)} .stp.done .num{color:var(--ok)}
+  .ql{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .qi{display:flex;gap:9px;font-size:12.5px;color:var(--dim);line-height:1.55}
+  .qi .m{flex:none;width:16px;text-align:center}
+  .qi.ok{color:var(--dim)} .qi.warn{color:#F6DCAE} .qi.error{color:#FFB4B6}
+  .qi b{color:var(--ink);font-weight:600}
+  .qsum{font-size:11.5px;color:var(--mute);margin-left:auto;font-family:var(--mono)}
+  .empty{color:var(--mute);font-size:12.5px;line-height:1.7}
+
+  footer{margin-top:20px;font-size:11.5px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap;
+    border-top:1px solid var(--line2);padding-top:13px;align-items:center}
+  kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 5px;color:var(--dim)}
+  footer code{font-family:var(--mono);color:var(--dim)}
+
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(90px);
+    background:#1b2532;border:1px solid var(--line);color:var(--ink);padding:11px 20px;
+    border-radius:12px;font-size:13px;opacity:0;transition:all .25s var(--ease);z-index:120;
+    max-width:86vw;box-shadow:0 16px 40px rgba(0,0,0,.45);line-height:1.5}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  #toast.ok{border-color:rgba(53,196,162,.5);color:#B9EEDF}
+  #toast.bad{border-color:rgba(229,72,77,.55);color:#FFC4B6}
+
+  #offline{position:fixed;inset:0;background:rgba(7,10,14,.88);z-index:110;
+    display:none;place-items:center;padding:24px;backdrop-filter:blur(3px)}
+  #offline.show{display:grid}
+  #offline .box{max-width:560px;width:100%;background:var(--panel);
+    border:1px solid rgba(229,72,77,.45);border-radius:var(--r3);padding:26px 28px}
+  #offline h3{margin:0 0 8px;font-family:var(--serif);font-size:20px;color:#FF9C8D}
+  #offline .sub2{font-size:12.5px;color:var(--mute);margin-bottom:16px;line-height:1.7}
+  #offline code{font-family:var(--mono);background:rgba(255,255,255,.07);padding:2px 6px;border-radius:5px}
+  #offline .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body data-mode="collect">
+<div class="wrap">
+
+  <header>
+    <div class="mark">印</div>
+    <div>
+      <h1>结印 · 采集与识别工作台</h1>
+      <div class="sub">MEDIAPIPE 21 点 · 小模型 · 5 帧投票</div>
+    </div>
+    <div class="modeTabs" role="tablist">
+      <button id="tabCollect" class="on" data-mode="collect">采集数据</button>
+      <button id="tabInfer" data-mode="infer">推理测试</button>
+    </div>
+    <div class="stats">
+      <span class="pill" id="pConn"><span class="dot"></span>连接中…</span>
+      <span class="pill" id="pCam"><span class="dot"></span>摄像头 …</span>
+      <span class="pill" id="pModel">模型 …</span>
+      <span class="pill" id="pPerf">—</span>
+    </div>
+  </header>
+
+  <div class="camBar" id="camBar">
+    <div class="grow" id="camBarText"></div>
+    <button class="sm ghost" id="btnCam">换个摄像头</button>
+    <button class="sm ghost" id="btnReload">重载画面</button>
+  </div>
+
+  <div class="main">
+    <!-- ================= 画面 ================= -->
+    <div class="card">
+      <div class="card-h">
+        <h2>实时画面</h2>
+        <span class="hint" id="resHint">等待画面…</span>
+        <button class="sm ghost" id="btnCamHead" title="画面全灰或选错摄像头时切换设备/后端">换个摄像头</button>
+        <button class="sm ghost" id="btnReloadHead" title="画面卡住时重新挂载视频流">重载画面</button>
+      </div>
+      <div class="stage" id="stage">
+        <img id="video" alt="摄像头实时画面" />
+        <div class="guide"></div>
+        <div class="nofeed">
+          <div>
+            <div class="t">暂无画面</div>
+            <div class="s">摄像头未出帧，或服务正在启动；稍等会自动恢复</div>
+          </div>
+        </div>
+
+        <!-- 采集模式 HUD -->
+        <div class="only-collect">
+          <div class="hud">
+            <div class="glyph" id="cGlyph">—</div>
+            <div class="meta">
+              <b id="cName">未开始</b>
+              <span id="cCond">点下方类别开始一轮采集</span>
+            </div>
+          </div>
+          <div class="pausedTag">已暂停</div>
+          <div class="ringBox">
+            <svg viewBox="0 0 100 100" width="80" height="80" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/>
+              <circle id="cArc" cx="50" cy="50" r="42" fill="none" stroke="#5E6B7C" stroke-width="7"
+                      stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"
+                      style="transition:stroke-dashoffset .12s linear,stroke .2s"/>
+            </svg>
+            <div class="val" style="display:none"></div>
+            <div class="txt">
+              <b id="cGate">未开始</b>
+              <span id="cReason">点下方类别开始</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 推理模式 HUD -->
+        <div class="only-infer">
+          <div class="hud">
+            <div class="glyph" id="iGlyph">—</div>
+            <div class="meta">
+              <b id="iName">等待识别</b>
+              <span id="iHint">把手放进中间的虚线框</span>
+            </div>
+          </div>
+          <div class="targetTag" id="targetTag">目标 <b id="targetGlyph">—</b></div>
+          <div class="ringBox">
+            <svg viewBox="0 0 100 100" width="80" height="80" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/>
+              <circle id="iArc" cx="50" cy="50" r="42" fill="none" stroke="#35C4A2" stroke-width="7"
+                      stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"
+                      style="transition:stroke-dashoffset .18s linear,stroke .2s"/>
+            </svg>
+            <div class="val"><b id="iConf">0</b><span>CONF</span></div>
+            <div class="txt"><b id="iStable">稳定 0/5</b><span>多帧投票</span></div>
+          </div>
+          <div class="flash" id="flash">✓</div>
+        </div>
+
+        <div class="banner" id="banner"></div>
+      </div>
+
+      <div class="top3 only-infer" id="top3">
+        <div class="empty">还没有识别结果 —— 把手放进画面试试</div>
+      </div>
+
+      <div class="card-b only-infer" style="padding-top:0">
+        <details class="help">
+          <summary>画面全灰 / 摄像头打不开？点开排查</summary>
+          <ol>
+            <li>笔记本摄像头的<b>物理隐私挡板</b>是否打开；</li>
+            <li>Windows「设置 → 隐私和安全性 → 相机」是否允许桌面应用访问；</li>
+            <li>关闭可能占用摄像头的程序（会议软件、微信、浏览器会议页面等）；</li>
+            <li>点上方「换个摄像头」，或先用 Windows 自带「相机」App 验证硬件；</li>
+            <li>仍只有灰色占位图：到设备管理器检查是否有异常的虚拟摄像头（如 MAXHUB-Camera）并禁用。</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+
+    <!-- ================= 右栏：采集 ================= -->
+    <div class="col only-collect">
+      <div class="card">
+        <div class="card-h"><h2>采集控制</h2><span class="hint" id="cSession">—</span></div>
+        <div class="card-b">
+          <div class="grid" id="classGrid"></div>
+
+          <div class="fields">
+            <div class="field">
+              <label>光照 / 背景</label>
+              <select id="bgTag">
+                <option value="desk_day">desk_day 白天书桌</option>
+                <option value="desk_night">desk_night 夜间台灯</option>
+                <option value="wall">wall 纯色墙</option>
+                <option value="cluttered">cluttered 杂物背景</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>拍摄距离</label>
+              <select id="distTag">
+                <option value="near">near 约 30cm</option>
+                <option value="mid" selected>mid 约 50cm</option>
+                <option value="far">far 约 80cm</option>
+              </select>
+            </div>
+            <div class="field wide">
+              <label>目标帧数</label>
+              <input id="targetIn" type="number" min="10" max="2000" step="10" value="120" />
+            </div>
+          </div>
+
+          <div class="btnrow">
+            <button class="primary" id="btnStart">开始本轮</button>
+            <button id="btnPause" disabled>暂停</button>
+            <button id="btnStop" disabled>结束本轮</button>
+          </div>
+
+          <div class="bigrow">
+            <span class="n" id="cCount">0</span>
+            <span class="of">/ <b id="cTarget">120</b> 帧</span>
+            <span class="eta" id="cEta">—</span>
+          </div>
+          <div class="bar"><i id="cBar"></i></div>
+          <div class="meta">
+            <span id="cElapsed">已用 0 s</span>
+            <span id="cLabelTxt">类别 —</span>
+          </div>
+          <div class="meta" style="margin-top:4px">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              落盘 <code id="cDir" title="">—</code>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>门控状态</h2><span class="hint">全绿才落盘</span></div>
+        <div class="card-b">
+          <div class="lights">
+            <div class="lit" id="lHand"><span class="d"></span><span>检测到手</span><span class="v" id="lHandV">0</span></div>
+            <div class="lit" id="lStable"><span class="d"></span><span>连续稳定</span><span class="v" id="lStableV">0/5</span></div>
+            <div class="lit" id="lWarn"><span class="d"></span><span id="lWarnTxt">质量达标</span></div>
+            <div class="lit" id="lSave"><span class="d"></span><span>正在写入 CSV</span><span class="v" id="lSaveV">待机</span></div>
+          </div>
+          <div class="handinfo">
+            <span>手数 <b id="hCount">0</b></span>
+            <span>手性 <b id="hSide">—</b></span>
+            <span>置信 <b id="hScore">—</b></span>
+            <span>抖动 <b id="hFlick">0%</b></span>
+            <span>FPS <b id="hFps">0</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 右栏：推理 ================= -->
+    <div class="col only-infer">
+      <div class="card">
+        <div class="card-h"><h2>目标挑战</h2><span class="hint" id="modeHint">自由模式</span></div>
+        <div class="card-b">
+          <p class="empty" style="margin:0 0 10px" id="practiceLead">
+            选一个手印作为目标，比出来并保持住，就能得分；也可以先随便玩玩。
+          </p>
+          <div class="grid targetGrid" id="targetGrid"></div>
+          <div class="practiceBar">
+            <div class="stat">得分<b id="score">0</b></div>
+            <div class="stat">连击<b id="streak">0</b></div>
+            <div class="stat">用时<b id="ptime">0 s</b></div>
+            <div class="spacer"></div>
+            <button class="ghost sm" id="btnReset">重置</button>
+            <button class="ghost sm" id="btnFree">自由模式</button>
+          </div>
+          <div class="hold"><i id="holdbar"></i></div>
+          <div class="hintLine" id="practiceHint">自由识别中：直接比手印试试。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>识别详情</h2><span class="hint" id="iModelHint">—</span></div>
+        <div class="card-b">
+          <div class="confRow"><span>当前置信度</span><b id="iConfTxt">0%</b></div>
+          <div class="bar"><i id="iConfBar"></i></div>
+          <div class="details">
+            <span>稳定 <b id="iStableTxt">0/5</b></span>
+            <span>手数 <b id="iHands">0</b></span>
+            <span>FPS <b id="iFps">0</b></span>
+          </div>
+          <div class="errBox" id="iErr"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 计划 / 质检（采集模式） ================= -->
+  <div class="lower only-collect">
+    <div class="card">
+      <div class="card-h"><h2>串行采集计划</h2><span class="hint">自动跑「类别 × 条件」</span></div>
+      <div class="card-b">
+        <div class="planrow">
+          <div class="field" style="flex:2 1 240px">
+            <label>计划</label>
+            <select id="planSel"></select>
+          </div>
+          <div class="field">
+            <label>每步帧数</label>
+            <input id="planTarget" type="number" min="10" max="2000" step="10" value="120" />
+          </div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="primary" id="btnPlan">启动计划</button>
+            <button class="ghost" id="btnPlanStop" disabled>停止计划</button>
+          </div>
+        </div>
+        <div class="steps" id="steps">
+          <div class="empty">未启动计划。启动后会按顺序自动切换类别与条件。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>数据质检</h2><span class="qsum" id="qsum"></span><span class="hint" style="margin-left:8px">不过不训练</span></div>
+      <div class="card-b">
+        <button id="btnCheck">运行质检</button>
+        <div class="ql" id="ql"><div class="empty">还没运行。建议每采完一轮就跑一次。</div></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span><kbd>1</kbd>–<kbd>9</kbd> 选类别/目标 · <kbd>空格</kbd> 暂停 · <kbd>Esc</kbd> 自由模式/停止</span>
+    <span>快捷键按当前模式生效</span>
+    <span style="margin-left:auto"><a href="/collector.html" style="color:var(--mute);text-decoration:none">旧版采集台</a>
+      · <a href="/recognize" style="color:var(--mute);text-decoration:none">旧版识别页</a></span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="offline"><div class="box">
+  <h3>采集服务已停止</h3>
+  <div class="sub2">连续 <b id="ofail">0</b> 次连接失败。页面本身没问题，是后台的 Python 服务没了。</div>
+  <div class="row">
+    <button class="primary" id="btnReconnect">立即重连</button>
+    <button class="ghost" id="btnReloadPage">刷新页面</button>
+  </div>
+  <p class="sub2" style="margin:14px 0 0">重新双击 <code>采集数据.bat</code> 即可；服务恢复后本页会自动重连。</p>
+</div></div>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const num = (v, d = 0) => (typeof v === "number" && isFinite(v) ? v : d);
+
+const S = {
+  data: null,
+  seals: [],
+  sealsKey: "",
+  mode: "collect",
+  curLabel: "",
+  target: null,              // 推理目标
+  score: 0,
+  streak: 0,
+  startT: 0,
+  lockUntil: 0,
+  lastLabel: "",
+  planKeys: "",
+  planSig: "",
+  lastSessionId: "",
+  lastActive: false,
+  lastCount: 0,
+  failures: 0,
+  offline: false,
+  latency: 0,
+  pollTimer: null,
+  connText: "",
+  streamBackoff: 1500,
+  blankWarned: false,
+};
+
+let toastTimer = null;
+function toast(msg, kind) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (kind ? " " + kind : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 2600);
+}
+
+function cnOf(id) {
+  const s = S.seals.find((x) => x.id === id);
+  return s ? s.cn : (id || "—");
+}
+
+/* ================= 模式 ================= */
+function setMode(mode) {
+  S.mode = mode === "infer" ? "infer" : "collect";
+  document.body.dataset.mode = S.mode;
+  $("stage").classList.remove("paused", "hot");   // 切换模式时清掉另一个模式的画面状态
+  $("tabCollect").classList.toggle("on", S.mode === "collect");
+  $("tabInfer").classList.toggle("on", S.mode === "infer");
+  try { localStorage.setItem("seal.mode", S.mode); } catch (e) {}
+  if (S.data) renderAll(S.data);
+}
+$("tabCollect").onclick = () => setMode("collect");
+$("tabInfer").onclick = () => setMode("infer");
+try {
+  const saved = localStorage.getItem("seal.mode");
+  if (saved === "infer" || saved === "collect") setMode(saved);
+} catch (e) {}
+
+/* ================= 连接 ================= */
+function setConn(kind, text) {
+  if (S.connText === kind + "|" + text) return;
+  S.connText = kind + "|" + text;
+  const p = $("pConn");
+  p.className = "pill" + (kind ? " " + kind : "");
+  p.innerHTML = '<span class="dot"></span>' + text;
+}
+function schedulePoll(delay) {
+  clearTimeout(S.pollTimer);
+  S.pollTimer = setTimeout(poll, delay);
+}
+
+async function poll() {
+  S.pollTimer = null;
+  const t0 = performance.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3000);
+  let resp;
+  try {
+    resp = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    S.failures++;
+    if (S.failures >= 3) {
+      if (!S.offline) { S.offline = true; $("offline").className = "show"; }
+      $("ofail").textContent = S.failures;
+      setConn("bad", "已断开");
+    } else {
+      setConn("warn", "重连中…");
+    }
+    schedulePoll(S.offline ? 1000 : 250);
+    return;
+  }
+  clearTimeout(timer);
+  S.latency = Math.max(1, Math.round(performance.now() - t0));
+
+  if (!resp.ok) {
+    S.failures = 0;
+    setConn("warn", "服务异常 · HTTP " + resp.status);
+    schedulePoll(1000);
+    return;
+  }
+  let s;
+  try {
+    s = await resp.json();
+  } catch (e) {
+    S.failures = 0;
+    setConn("warn", "数据异常");
+    console.error("状态响应不是合法 JSON：", e);
+    schedulePoll(1000);
+    return;
+  }
+
+  S.failures = 0;
+  if (S.offline) {
+    S.offline = false;
+    S.streamBackoff = 1500;
+    $("offline").className = "";
+    attachStream();
+    toast("已重新连上采集服务", "ok");
+  }
+  setConn("ok", "已连接 · " + S.latency + " ms");
+  renderAll(s);
+  schedulePoll(document.hidden ? 1200 : 200);
+}
+
+/* ================= 视频流 ================= */
+const vid = $("video");
+function attachStream() {
+  if (S.offline) return;
+  vid.src = "/stream.mjpg?t=" + Date.now();
+}
+vid.onerror = () => {
+  if (S.offline) return;
+  S.streamBackoff = Math.min(8000, S.streamBackoff * 1.6);
+  setTimeout(() => { if (!S.offline) attachStream(); }, S.streamBackoff);
+};
+setInterval(() => {
+  const live = !S.offline && vid.naturalWidth > 0;
+  $("stage").classList.toggle("nofeed", !live);
+}, 1500);
+
+/* ================= 类别 / 目标网格 ================= */
+function buildGrids(seals) {
+  S.seals = seals;
+  S.sealsKey = seals.map((x) => x.id + ":" + x.cn).join(",");
+  $("classGrid").innerHTML = seals.map((s, i) => `
+    <button class="cell" type="button" data-label="${s.id}" title="${s.cn}（${s.id}）">
+      <span class="live"></span>
+      <span class="g">${s.cn}</span>
+      <span class="id">${s.id}</span>
+      <span class="cnt" data-cnt>0</span>
+      <span class="mini"><i data-mini></i></span>
+    </button>`).join("");
+  $("targetGrid").innerHTML = seals.map((s) => `
+    <button class="cell" type="button" data-label="${s.id}" title="${s.cn}（${s.id}）">
+      <span class="g">${s.cn}</span><span class="id">${s.id}</span>
+    </button>`).join("");
+  if (!S.curLabel || !seals.some((x) => x.id === S.curLabel)) {
+    S.curLabel = (seals.find((x) => x.mvp) || seals[0] || { id: "zi" }).id;
+  }
+  syncLabelUI();
+  syncTargetUI();
+}
+
+$("classGrid").addEventListener("click", (e) => {
+  const c = e.target.closest(".cell");
+  if (c) startRound(c.dataset.label);
+});
+$("targetGrid").addEventListener("click", (e) => {
+  const c = e.target.closest(".cell");
+  if (c) setTarget(c.dataset.label);
+});
+
+function syncLabelUI() {
+  document.querySelectorAll("#classGrid .cell").forEach((c) =>
+    c.classList.toggle("on", c.dataset.label === S.curLabel));
+}
+function syncTargetUI() {
+  document.querySelectorAll("#targetGrid .cell").forEach((c) =>
+    c.classList.toggle("on", c.dataset.label === S.target));
+}
+
+/* ================= 渲染 ================= */
+function announce(s) {
+  const ss = s.session || {};
+  if (S.lastSessionId && ss.active && ss.session_id && ss.session_id !== S.lastSessionId) {
+    toast("新一轮：" + (ss.label_cn || cnOf(ss.label)) + " · " +
+      ss.bg_tag + " / " + ss.dist_tag, "ok");
+  }
+  if (S.lastActive && !ss.active && S.lastCount > 0) {
+    toast("本轮结束 · 保存 " + S.lastCount + " 帧", "ok");
+  }
+  S.lastSessionId = ss.session_id || "";
+  S.lastActive = !!ss.active;
+  S.lastCount = num(ss.count);
+}
+
+function renderAll(s) {
+  S.data = s;
+  const seals = (s.seals && s.seals.length) ? s.seals : [];
+  const key = seals.map((x) => x.id + ":" + x.cn).join(",");
+  if (key && key !== S.sealsKey) buildGrids(seals);
+
+  renderChrome(s);
+  // 只渲染当前模式：避免隐藏面板里的“目标挑战”继续计分，也省一点性能
+  if (S.mode === "collect") renderCollect(s);
+  else renderInfer(s);
+  announce(s);
+}
+
+/* ---------- 顶栏 / 摄像头 ---------- */
+function renderChrome(s) {
+  const cam = s.camera || {};
+  const r = s.recognition || {};
+  const blank = !!cam.blank;
+
+  const pCam = $("pCam");
+  if (cam.open && !blank) {
+    pCam.className = "pill ok";
+    pCam.innerHTML = '<span class="dot"></span>摄像头 <b>' + cam.width + "×" + cam.height + "</b>";
+  } else if (cam.open && blank) {
+    pCam.className = "pill warn";
+    pCam.innerHTML = '<span class="dot"></span>画面全灰';
+  } else {
+    pCam.className = "pill bad";
+    pCam.innerHTML = '<span class="dot"></span>' + (cam.error || "摄像头未就绪");
+  }
+
+  const pModel = $("pModel");
+  if (r.ready) {
+    pModel.className = "pill ok";
+    pModel.innerHTML = '<span class="dot"></span>模型 <b>' + (r.feature_dim || "?") + " 维</b>";
+  } else {
+    pModel.className = "pill bad";
+    pModel.innerHTML = '<span class="dot"></span>模型未就绪';
+  }
+  $("pPerf").textContent = cam.open
+    ? "MediaPipe " + num(cam.ms).toFixed(1) + " ms · " + num(cam.fps).toFixed(1) + " FPS"
+    : "—";
+  $("resHint").textContent = cam.open
+    ? (blank ? "画面全灰 · 检查挡板/权限" : cam.width + "×" + cam.height + " · " + num(cam.fps).toFixed(1) + " FPS")
+    : "无信号";
+
+  const bar = $("camBar");
+  bar.className = "camBar" + (blank ? " show" : "");
+  if (blank) {
+    $("camBarText").innerHTML =
+      "画面全灰（摄像头 <code>" + (cam.index ?? "?") + " / " + (cam.backend || "?") + "</code>）：" +
+      "先检查隐私挡板、Windows「设置 → 隐私 → 相机」，或关闭占用摄像头的程序；" +
+      "也可以点右边「换个摄像头」。";
+    if (!S.blankWarned) {
+      S.blankWarned = true;
+      toast("画面全灰：检查隐私挡板，或点「换个摄像头」", "bad");
+    }
+  } else {
+    S.blankWarned = false;
+  }
+}
+
+/* ---------- 采集 ---------- */
+const GATE_COLOR = {
+  saving: "#35C4A2", unstable: "#F5A524", warning: "#F5A524",
+  countjitter: "#5B9DFF", paused: "#F5A524", nohand: "#5E6B7C", idle: "#5E6B7C",
+};
+
+function renderCollect(s) {
+  const ss = s.session || {};
+  const g = s.gate || {};
+  const cam = s.camera || {};
+
+  if (ss.active && ss.label) S.curLabel = ss.label;
+  syncLabelUI();
+  $("cGlyph").textContent = S.curLabel ? cnOf(S.curLabel) : "—";
+  $("cName").textContent = ss.active
+    ? (cnOf(ss.label) + "印 · 第 " + (num(ss.count) + 1) + " 帧")
+    : (S.curLabel ? "待开始 · " + cnOf(S.curLabel) + "印" : "未开始");
+  $("cCond").textContent = ss.active
+    ? (ss.bg_tag + " · " + ss.dist_tag + " · 目标 " + num(ss.target) + " 帧")
+    : "点下方类别开始一轮采集";
+
+  // 门控环
+  const need = Math.max(1, num(g.stable_need, 5));
+  const run = Math.max(0, num(g.stable_run));
+  const frac = clamp((run + (g.state === "saving" ? 1 : 0)) / need, 0, 1);
+  $("cArc").setAttribute("stroke-dashoffset", (263.9 * (1 - frac)).toFixed(1));
+  $("cArc").setAttribute("stroke", GATE_COLOR[g.state] || "#5E6B7C");
+  $("cGate").textContent = s.paused ? "已暂停" : (g.state_cn || "未开始");
+  $("cGate").style.color = s.paused ? "#F5A524" : (GATE_COLOR[g.state] || "var(--ink)");
+  const warnings = g.warnings || [];
+  const hints = g.hints || [];
+  $("cReason").textContent = warnings.length ? warnings.join(" / ")
+    : (hints.length ? hints[0] : (g.reason || "—"));
+
+  // 共享横幅（采集模式）
+  const banner = $("banner");
+  if (S.mode === "collect") {
+    if (s.paused) {
+      banner.className = "banner show";
+      banner.textContent = "⏸ 已暂停 —— 按空格或点「继续」恢复";
+    } else if (warnings.length) {
+      banner.className = "banner show bad";
+      banner.textContent = "● " + warnings.join("　·　");
+    } else if (hints.length) {
+      banner.className = "banner show hint";
+      banner.textContent = "ⓘ " + hints.join("　·　");
+    } else if (g.state === "saving") {
+      banner.className = "banner show ok";
+      banner.textContent = "● 正在采集 · 保持住";
+    } else if (g.state === "nohand") {
+      banner.className = "banner show hint";
+      banner.textContent = "ⓘ 把手放进中间的虚线框里";
+    } else {
+      banner.className = "banner";
+    }
+  }
+  $("stage").classList.toggle("paused", S.mode === "collect" && !!s.paused);
+
+  // 进度
+  const count = num(ss.count);
+  const target = ss.active && ss.target ? ss.target : parseTarget();
+  $("cCount").textContent = count;
+  $("cTarget").textContent = target;
+  $("cBar").style.width = (target ? Math.min(100, 100 * count / target) : 0) + "%";
+  $("cEta").textContent = !ss.active ? "—"
+    : (ss.eta === null || ss.eta === undefined || !isFinite(ss.eta))
+      ? "估算中…" : ("还需约 " + Math.max(0, Math.round(ss.eta)) + " s");
+  $("cElapsed").textContent = "已用 " + fmtDur(ss.elapsed);
+  $("cLabelTxt").textContent = "类别 " + (ss.active ? (ss.label_cn || cnOf(ss.label)) : (S.curLabel ? cnOf(S.curLabel) : "—"));
+  $("cSession").textContent = ss.active ? (ss.session_id || "—") : "—";
+  $("cDir").textContent = ss.active ? (ss.dir || "—") : "—";
+  $("cDir").title = ss.active ? (ss.dir || "") : "";
+
+  // 按钮
+  $("btnStart").textContent = ss.active ? "重开本轮" : "开始本轮";
+  $("btnPause").disabled = !ss.active;
+  $("btnPause").textContent = s.paused ? "继续" : "暂停";
+  $("btnPause").className = s.paused ? "good" : "";
+  $("btnStop").disabled = !ss.active;
+
+  // 类别计数
+  const prog = s.progress || {};
+  document.querySelectorAll("#classGrid .cell").forEach((c) => {
+    const id = c.dataset.label;
+    const p = prog[id] || { frames: 0, sessions: 0 };
+    const frames = num(p.frames);
+    c.querySelector("[data-cnt]").textContent = frames + " 帧";
+    c.querySelector("[data-mini]").style.width =
+      Math.min(100, target ? 100 * frames / target : 0) + "%";
+    c.title = cnOf(id) + "（" + id + "）· 累计 " + frames + " 帧 / " +
+      num(p.sessions) + " 个会话";
+  });
+
+  // 门控灯
+  const hasHand = num(s.hand && s.hand.count) > 0;
+  $("lHand").className = "lit " + (hasHand ? "on" : "off");
+  $("lHandV").textContent = num(s.hand && s.hand.count);
+  const stableOk = run + 1 >= need;
+  $("lStable").className = "lit " + (stableOk ? "on" : (hasHand ? "warn" : "off"));
+  $("lStableV").textContent = run + "/" + need;
+  $("lWarn").className = "lit " + (warnings.length ? "bad" : (hasHand ? "on" : "off"));
+  $("lWarnTxt").textContent = warnings.length ? "质量不达标" : "质量达标";
+  $("lSave").className = "lit " + (g.state === "saving" && !s.paused ? "on" : "off");
+  $("lSaveV").textContent = s.paused ? "暂停" : (g.state === "saving" ? "写入中" : (ss.active ? "等待" : "待机"));
+  $("hCount").textContent = num(s.hand && s.hand.count);
+  $("hSide").textContent = (s.hand && s.hand.handedness)
+    ? (s.hand.handedness === "Left" ? "左" : "右") : "—";
+  $("hScore").textContent = hasHand ? num(s.hand.score).toFixed(2) : "—";
+  $("hFlick").textContent = Math.round(num(g.flicker) * 100) + "%";
+  $("hFps").textContent = num(cam.fps).toFixed(1);
+
+  renderPlan(s);
+  buildPlanSelect(s.plans);
+}
+
+/* ---------- 推理 ---------- */
+function renderInfer(s) {
+  const r = s.recognition || {};
+  const hand = s.hand || {};
+  const cam = s.camera || {};
+
+  const hasHand = num(hand.count) > 0;
+  const conf = clamp(num(r.confidence), 0, 1);
+  const stable = num(r.stable);
+  const windowSize = Math.max(1, num(r.window, 5));
+  const need = Math.max(3, Math.ceil(windowSize * 0.8));
+  const confOk = conf >= 0.6;
+  const label = r.label || "";
+
+  let glyph = "—", name = "等待识别", hint = "把手放进中间的虚线框";
+  if (!r.ready) {
+    glyph = "?";
+    name = "模型未就绪";
+    hint = r.error || "检查 models/ 里的模型文件";
+  } else if (!hasHand) {
+    name = "等待手入镜";
+  } else if (!label) {
+    hint = "正在识别…";
+  } else {
+    glyph = r.label_cn || cnOf(label);
+    name = (r.label_cn || cnOf(label)) + "印";
+    hint = confOk
+      ? (stable >= need ? "很稳定，保持住" : "再稳一点（" + stable + "/" + windowSize + "）")
+      : "看不太清，调整姿势或光线";
+  }
+  $("iGlyph").textContent = glyph;
+  $("iName").textContent = name;
+  $("iHint").textContent = hint;
+
+  const arc = $("iArc");
+  arc.setAttribute("stroke-dashoffset", (263.9 * (1 - conf)).toFixed(1));
+  arc.setAttribute("stroke", conf >= 0.75 ? "#35C4A2" : (conf >= 0.45 ? "#E8C06A" : "#5E6B7C"));
+  $("iConf").textContent = Math.round(conf * 100);
+  $("iConfTxt").textContent = Math.round(conf * 100) + "%";
+  $("iConfBar").style.width = (conf * 100).toFixed(1) + "%";
+  $("iStable").textContent = "稳定 " + stable + "/" + windowSize;
+  $("iStableTxt").textContent = stable + "/" + windowSize;
+  $("iHands").textContent = num(hand.count);
+  $("iFps").textContent = num(cam.fps).toFixed(1);
+  $("iModelHint").textContent = r.ready
+    ? ((r.feature_dim || "?") + " 维 · " + (r.backend || "numpy")) : "未加载";
+  const err = $("iErr");
+  if (r.error) { err.className = "errBox show"; err.textContent = "模型：" + r.error; }
+  else { err.className = "errBox"; err.textContent = ""; }
+
+  // Top-3
+  const top = r.top3 || [];
+  if (top.length) {
+    $("top3").innerHTML = top.map((it, i) => {
+      const p = clamp(num(it.p), 0, 1);
+      return `<div class="t3 ${i === 0 ? "first" : ""}">
+        <div class="row"><b>${it.label_cn || cnOf(it.label)}</b>
+          <span>${it.label}</span><em>${(p * 100).toFixed(0)}%</em></div>
+        <div class="bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
+      </div>`;
+    }).join("");
+  } else {
+    $("top3").innerHTML = '<div class="empty">还没有识别结果 —— 把手放进画面试试</div>';
+  }
+
+  // 目标挑战
+  const practice = !!S.target;
+  $("targetTag").classList.toggle("show", practice);
+  $("targetGlyph").textContent = practice ? cnOf(S.target) : "—";
+  $("modeHint").textContent = practice ? "目标挑战" : "自由模式";
+  $("practiceLead").textContent = practice
+    ? "目标：" + cnOf(S.target) + "。比出来并保持约半秒，就能得分。"
+    : "选一个手印作为目标，比出来并保持住，就能得分；也可以先随便玩玩。";
+
+  const now = Date.now();
+  const holdbar = $("holdbar");
+  const pHint = $("practiceHint");
+  if (!practice) {
+    holdbar.style.width = "0%";
+    pHint.textContent = "自由识别中：直接比手印试试。选一个目标可以开始挑战。";
+  } else {
+    const hit = r.ready && label === S.target && confOk && stable >= need;
+    const wrong = r.ready && label && label !== S.target && confOk && stable >= need;
+    holdbar.style.width = (clamp(stable / need, 0, 1) * (confOk ? 1 : 0.6) * 100).toFixed(1) + "%";
+
+    if (hit) {
+      if (now > S.lockUntil) {
+        S.score += 1;
+        S.streak = S.lastLabel === S.target ? S.streak + 1 : 1;
+        S.lockUntil = now + 1400;
+        flashSuccess();
+        toast("答对了：" + cnOf(S.target) + "！", "ok");
+      }
+      pHint.innerHTML = "保持住！<b>" + cnOf(S.target) + "</b> —— 已稳定 " + stable + "/" + windowSize;
+    } else if (wrong) {
+      if (now > S.lockUntil) {
+        S.streak = 0;
+        S.lockUntil = now + 1200;
+        toast("这次像「" + (r.label_cn || cnOf(label)) + "」，目标是「" + cnOf(S.target) + "」", "bad");
+      }
+      pHint.innerHTML = "现在像 <b>" + (r.label_cn || cnOf(label)) +
+        "</b>，目标是 <b>" + cnOf(S.target) + "</b>，调整一下。";
+    } else {
+      pHint.innerHTML = "请比出 <b>" + cnOf(S.target) + "</b>，并保持住。" +
+        (hasHand ? "（稳定 " + stable + "/" + windowSize + "）" : "");
+    }
+    S.lastLabel = label;
+  }
+
+  $("score").textContent = S.score;
+  $("streak").textContent = S.streak;
+  $("ptime").textContent = S.startT ? Math.floor((now - S.startT) / 1000) + " s" : "0 s";
+  $("stage").classList.toggle("hot", S.mode === "infer" && !!(label && confOk && stable >= need));
+
+  // 推理模式的横幅
+  const banner = $("banner");
+  if (S.mode === "infer") {
+    if (!r.ready) {
+      banner.className = "banner show bad";
+      banner.textContent = "● " + (r.error || "模型未就绪");
+    } else if (!hasHand) {
+      banner.className = "banner show hint";
+      banner.textContent = "ⓘ 把手放进中间的虚线框里";
+    } else if (label && confOk && stable >= need) {
+      banner.className = "banner show ok";
+      banner.textContent = "● 识别稳定：" + name;
+    } else if (label) {
+      banner.className = "banner show hint";
+      banner.textContent = "ⓘ 多帧投票中 " + stable + "/" + windowSize;
+    } else {
+      banner.className = "banner show hint";
+      banner.textContent = "ⓘ 正在识别…";
+    }
+  }
+}
+
+function flashSuccess() {
+  const f = $("flash");
+  f.classList.remove("show");
+  void f.offsetWidth;
+  f.classList.add("show");
+}
+
+/* ---------- 计划 / 质检 ---------- */
+function buildPlanSelect(plans) {
+  const entries = Object.entries(plans || {});
+  const keys = entries.map(([k]) => k).join(",");
+  if (keys === S.planKeys) return;
+  S.planKeys = keys;
+  const sel = $("planSel");
+  if (!entries.length) {
+    sel.innerHTML = '<option value="">（服务端没有计划）</option>';
+    return;
+  }
+  const cur = sel.value;
+  sel.innerHTML = entries.map(([k, v]) =>
+    `<option value="${k}">${k} — ${v.note}（${v.steps} 步）</option>`).join("");
+  if (cur && entries.some(([k]) => k === cur)) sel.value = cur;
+  if (!sel.value) sel.value = entries[0][0];
+  if (!buildPlanSelect.done) {
+    $("planTarget").value = (plans[entries[0][0]] && plans[entries[0][0]].target) || 120;
+    buildPlanSelect.done = true;
+  }
+}
+
+function renderPlan(s) {
+  const pl = s.plan || {};
+  const steps = pl.steps || [];
+  const sig = pl.active ? JSON.stringify([pl.idx, steps]) : "idle";
+  if (sig === S.planSig) {
+    $("btnPlan").disabled = !!pl.active || !!s.session.active;
+    $("btnPlanStop").disabled = !pl.active;
+    return;
+  }
+  S.planSig = sig;
+  if (!pl.active && !steps.length) {
+    $("steps").innerHTML = '<div class="empty">未启动计划。启动后会按顺序自动切换类别与条件。</div>';
+  } else {
+    $("steps").innerHTML = steps.map((st, i) => {
+      const done = st.done || (pl.active && i < pl.idx);
+      const active = pl.active && i === pl.idx;
+      const f = st.target ? Math.max(0, Math.min(100, Math.round(100 * num(st.count) / st.target))) : 0;
+      return `<div class="stp ${done ? "done" : ""} ${active ? "active" : ""}">
+        <span class="no">${i + 1}</span>
+        <span class="cn">${st.label_cn || cnOf(st.label)}</span>
+        <span class="cond">${st.bg_tag} / ${st.dist_tag}
+          <span class="prog"><i style="width:${done ? 100 : f}%"></i></span></span>
+        <span class="num">${num(st.count)}/${num(st.target)}</span>
+      </div>`;
+    }).join("");
+  }
+  $("btnPlan").disabled = !!pl.active || !!s.session.active;
+  $("btnPlanStop").disabled = !pl.active;
+}
+
+async function runCheck() {
+  const box = $("ql");
+  const btn = $("btnCheck");
+  btn.disabled = true;
+  box.innerHTML = '<div class="empty">正在质检…</div>';
+  $("qsum").textContent = "";
+  let d;
+  try {
+    const r = await fetch("/api/check", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    d = await r.json();
+  } catch (e) {
+    box.innerHTML = '<div class="empty">质检请求失败：' + (e.message || e) + "</div>";
+    btn.disabled = false;
+    return;
+  }
+  btn.disabled = false;
+  const items = d.items || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="empty">没有质检结果（可能还没有数据）</div>';
+    return;
+  }
+  const nOk = items.filter((x) => x.level === "ok").length;
+  const nWarn = items.filter((x) => x.level === "warn").length;
+  const nErr = items.length - nOk - nWarn;
+  $("qsum").textContent = "✅ " + nOk + " · ⚠ " + nWarn + " · ❌ " + nErr;
+  box.innerHTML = items.map((it) => {
+    const m = it.level === "ok" ? "✅" : (it.level === "warn" ? "⚠" : "❌");
+    const lv = it.level === "ok" ? "ok" : (it.level === "warn" ? "warn" : "error");
+    return `<div class="qi ${lv}"><span class="m">${m}</span><span><b>${it.name}</b> · ${it.detail}</span></div>`;
+  }).join("");
+}
+
+/* ================= 操作 ================= */
+function parseTarget() {
+  const v = parseInt($("targetIn").value, 10);
+  return isFinite(v) ? clamp(v, 10, 2000) : 120;
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(num(sec)));
+  if (sec < 60) return sec + " s";
+  return Math.floor(sec / 60) + " 分 " + (sec % 60 < 10 ? "0" : "") + (sec % 60) + " 秒";
+}
+
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(path, body === undefined
+      ? { cache: "no-store" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (e) {
+    toast("连不上采集服务，确认黑窗口还开着", "bad");
+    return null;
+  }
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok || (j && j.ok === false)) {
+    toast((j && j.error) || ("请求失败 HTTP " + r.status), "bad");
+    return null;
+  }
+  return j || {};
+}
+
+async function startRound(label) {
+  if (!label) return;
+  const data = S.data;
+  if (data && data.plan && data.plan.active) {
+    if (!confirm("串行计划正在运行。手动开始新的一轮会停止计划，继续吗？")) return;
+  }
+  const target = parseTarget();
+  const r = await api("/api/session/start", {
+    label,
+    bg_tag: $("bgTag").value,
+    dist_tag: $("distTag").value,
+    target,
+  });
+  if (!r) return;
+  S.curLabel = label;
+  syncLabelUI();
+  if (data && data.paused) await api("/api/pause", { paused: false });
+  toast("开始「" + cnOf(label) + "」· 目标 " + target + " 帧", "ok");
+  schedulePoll(0);
+}
+
+async function togglePause() {
+  if (!S.data || !S.data.session || !S.data.session.active) return;
+  const r = await api("/api/pause", { paused: !S.data.paused });
+  if (r) { toast(r.paused ? "已暂停" : "继续采集"); schedulePoll(0); }
+}
+
+async function stopRound() {
+  if (S.data && S.data.plan && S.data.plan.active) {
+    if (!confirm("计划正在运行。结束本轮会同时停止计划，继续吗？")) return;
+  }
+  const r = await api("/api/session/stop", {});
+  if (r) {
+    toast("本轮已结束，CSV 已写盘", "ok");
+    schedulePoll(0);
+    setTimeout(runCheck, 400);
+  }
+}
+
+function setTarget(id) {
+  S.target = id || null;
+  S.lockUntil = 0;
+  S.lastLabel = "";
+  if (S.target && !S.startT) S.startT = Date.now();
+  syncTargetUI();
+  if (S.target) toast("目标：" + cnOf(S.target) + " —— 比出来并保持住", "ok");
+  else toast("已切到自由模式");
+  if (S.data) renderAll(S.data);
+}
+
+$("btnStart").onclick = () => startRound(S.curLabel);
+$("btnPause").onclick = togglePause;
+$("btnStop").onclick = stopRound;
+$("btnCheck").onclick = runCheck;
+$("btnPlan").onclick = async () => {
+  const plan = $("planSel").value;
+  if (!plan) { toast("没有可用的计划", "bad"); return; }
+  const target = clamp(parseInt($("planTarget").value, 10) || 120, 10, 2000);
+  const r = await api("/api/plan/start", { plan, target });
+  if (r) { toast("计划已启动 · 共 " + r.steps + " 步", "ok"); schedulePoll(0); }
+};
+$("btnPlanStop").onclick = async () => {
+  if (!confirm("停止计划？当前这一步会正常收尾（已采的帧都保留）。")) return;
+  const r = await api("/api/plan/stop", {});
+  if (r) { toast("计划已停止", "ok"); schedulePoll(0); setTimeout(runCheck, 400); }
+};
+
+$("btnReset").onclick = () => {
+  S.score = 0; S.streak = 0; S.startT = Date.now(); S.lockUntil = 0; S.lastLabel = "";
+  toast("已重置得分和计时");
+  if (S.data) renderAll(S.data);
+};
+$("btnFree").onclick = () => setTarget(null);
+
+async function switchCamera() {
+  const r = await api("/api/camera/next", {});
+  if (r) toast("正在切换摄像头…");
+}
+$("btnCam").onclick = switchCamera;
+$("btnCamHead").onclick = switchCamera;
+$("btnReload").onclick = () => {
+  S.streamBackoff = 1500;
+  attachStream();
+  toast("正在重新挂载画面…");
+};
+$("btnReloadHead").onclick = $("btnReload").onclick;
+$("btnReconnect").onclick = () => { S.failures = 0; schedulePoll(0); };
+$("btnReloadPage").onclick = () => location.reload();
+
+$("bgTag").onchange = $("distTag").onchange = () => {
+  if (S.data && S.data.session && S.data.session.active)
+    toast("新条件会在下一轮生效");
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === " ") {
+    if (S.mode === "collect") { e.preventDefault(); togglePause(); }
+    return;
+  }
+  if (e.key === "Escape") {
+    if (S.mode === "collect") { if (S.data && S.data.session.active) stopRound(); }
+    else setTarget(null);
+    return;
+  }
+  if ((e.key === "r" || e.key === "R") && S.mode === "infer") { $("btnReset").click(); return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9) {
+    const s = S.seals[n - 1];
+    if (!s) return;
+    if (S.mode === "collect") startRound(s.id);
+    else setTarget(s.id);
+  }
+});
+
+/* ================= 启动 ================= */
+attachStream();
+schedulePoll(0);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) schedulePoll(0);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== IDE / OS =====
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ===== 运行产物 / 隐私 =====
+data/_logs/
+data/_archive/
+data/_selftest/
+*.log
+
+# ===== 发布包 / 报告（不进仓库，放 Release）=====
+*.zip
+*.sha256.txt
+*.docx
+~$*
+
+# ===== 可选：128 维 PyTorch 实验（默认 CPU 版不含）=====
+# 如果你要一并开源，删掉下面两行即可。
+src/train_torch.py
+models/*torch*

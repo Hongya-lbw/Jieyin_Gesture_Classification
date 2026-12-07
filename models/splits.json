@@ -1,0 +1,30 @@
+{
+  "strategy": "per_class_stratified",
+  "note": "数据里每类只有 1 个会话，无法做「按会话分组」，退化为逐类分层（frame-level）切分。同一会话的相邻帧高度相关，这个测试精度偏乐观，只能当工程冒烟值，不能当对外口径。",
+  "seed": 42,
+  "val_frac": 0.15,
+  "test_frac": 0.15,
+  "sessions_per_class": {
+    "zi": 1,
+    "chou": 1,
+    "yin": 2,
+    "mao": 1,
+    "chen": 1,
+    "si": 1,
+    "wu": 1,
+    "wei": 1,
+    "shen": 1,
+    "you": 1,
+    "xu": 1,
+    "hai": 1,
+    "none": 1
+  },
+  "split_sessions": {
+    "train": [],
+    "val": [],
+    "test": []
+  },
+  "n_train_frames": 1094,
+  "n_val_frames": 235,
+  "n_test_frames": 235
+}

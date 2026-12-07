@@ -1,0 +1,15 @@
+{
+  "session_id": "session_20261118_174129_you",
+  "label": "you",
+  "label_cn": "酉",
+  "bg_tag": "desk_day",
+  "dist_tag": "mid",
+  "samples": 120,
+  "elapsed_sec": 106.4,
+  "closed_at": "2026-11-18T17:43:16",
+  "resolution": [
+    640,
+    480
+  ],
+  "via": "web"
+}

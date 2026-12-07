@@ -1,0 +1,15 @@
+{
+  "session_id": "session_20261118_172943_yin",
+  "label": "yin",
+  "label_cn": "寅",
+  "bg_tag": "desk_day",
+  "dist_tag": "mid",
+  "samples": 120,
+  "elapsed_sec": 43.7,
+  "closed_at": "2026-11-18T17:30:26",
+  "resolution": [
+    640,
+    480
+  ],
+  "via": "web"
+}

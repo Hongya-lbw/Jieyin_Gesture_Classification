@@ -1,0 +1,22 @@
+{
+  "classes": [
+    "zi",
+    "chou",
+    "yin",
+    "mao",
+    "chen",
+    "si",
+    "wu",
+    "wei",
+    "shen",
+    "you",
+    "xu",
+    "hai",
+    "none"
+  ],
+  "num_classes": 13,
+  "trained_at": "2026-11-18T20:11:02",
+  "feature_dim": 63,
+  "backend": "sklearn",
+  "notes": "类别顺序唯一真源；推理端必须按此顺序解释模型输出"
+}

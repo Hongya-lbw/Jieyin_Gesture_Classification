@@ -1,0 +1,29 @@
+# 模型训练（第二阶段）
+#
+# ⚠ 2026-11-18 本机实测结论（重要，别重蹈覆辙）：
+#   1) Smart App Control 强制模式下，TensorFlow 的 _pywrap_tf_session.pyd 被系统拦截，
+#      `import tensorflow` 直接报 "应用程序控制策略已阻止此文件"；
+#   2) 更糟的是：装 TF 会把 ml_dtypes 从 0.5.4 降到 0.3.2，连带把 mediapipe / jax 弄坏
+#      （mediapipe 启动时会尝试 import tensorflow.tools.docs），采集程序起不来；
+#   3) 因此**本机不要安装 tensorflow**。TF 已卸载，环境已恢复。
+#
+# 本机路线：scikit-learn 训练 + 纯 numpy 前向（src/mlp_numpy.py），产物 seal_mlp.npz。
+#   python src/train.py      # --backend auto：TF 不可用就自动降级 sklearn
+#   python src/infer.py
+#
+# 换到不被策略限制的机器时，才安装 TensorFlow 并强制 TF 后端：
+#   pip install tensorflow-cpu==2.16.2 keras==3.3.3 -i https://pypi.tuna.tsinghua.edu.cn/simple
+#   python src/train.py --backend tf     # 产出 seal_mlp.keras / seal_mlp.tflite
+#
+# 注意：不要在这里写 `-r requirements.txt`，也不要直接 -r 它。mediapipe==0.10.21
+# 声明了对 jax 的**不限定版本**依赖，pip 会为了满足 jax 与 numpy<2 反复回退下载
+# 70 MB 的 jaxlib（jax 0.12.0.1 → 0.12.0 → 0.11.2 → …），看起来像卡死。
+# 基础环境已装好并经 selftest 验证，不需要重装。
+
+scikit-learn==1.5.2
+pandas==2.2.3
+
+# 可选：PyTorch 路线（不需要安装新包，直接用已有的 CUDA 环境）
+#   <torch环境>\python.exe src/train_torch.py --dropout1 0.10 --dropout2 0.05
+# 本机已在 clip_5090 环境验证：torch 2.10.0+cu128 / RTX 5090。
+# 它只需要 numpy + torch，不依赖本文件里的 scikit-learn。

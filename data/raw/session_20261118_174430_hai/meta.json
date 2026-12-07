@@ -1,0 +1,15 @@
+{
+  "session_id": "session_20261118_174430_hai",
+  "label": "hai",
+  "label_cn": "亥",
+  "bg_tag": "desk_day",
+  "dist_tag": "mid",
+  "samples": 120,
+  "elapsed_sec": 186.5,
+  "closed_at": "2026-11-18T17:47:36",
+  "resolution": [
+    640,
+    480
+  ],
+  "via": "web"
+}

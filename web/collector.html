@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D94A3D'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23fff'%3E%E5%8D%B0%3C/text%3E%3C/svg%3E" />
+<title>结印 · 数据采集台</title>
+<style>
+  :root{
+    --bg:#0A0E13; --bg2:#0D131A; --panel:#121A24; --panel2:#0F1620; --panel3:#151F2B;
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.06);
+    --ink:#E9EEF5; --dim:#94A3B5; --mute:#5E6B7C;
+    --seal:#D94A3D; --sealDim:rgba(217,74,61,.16); --sealSoft:rgba(217,74,61,.34);
+    --gold:#E8C06A; --ok:#35C4A2; --warn:#F5A524; --bad:#E5484D; --blue:#5B9DFF;
+    --r1:12px; --r2:16px; --r3:20px; --ease:cubic-bezier(.2,.8,.2,1);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+    --sans:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;
+    background-image:
+      radial-gradient(820px 420px at 8% -10%,rgba(217,74,61,.13),transparent 62%),
+      radial-gradient(680px 380px at 96% -4%,rgba(91,157,255,.08),transparent 60%),
+      radial-gradient(900px 500px at 50% 110%,rgba(53,196,162,.05),transparent 70%);
+    background-repeat:no-repeat;min-height:100vh;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1320px;margin:0 auto;padding:20px 20px 56px}
+
+  /* ---------------- 顶栏 ---------------- */
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(160deg,var(--seal),#8E2A22);font-family:var(--serif);
+    font-size:26px;font-weight:700;color:#fff;box-shadow:0 10px 26px rgba(217,74,61,.32);
+    user-select:none}
+  h1{font-family:var(--serif);font-size:19px;margin:0;letter-spacing:.08em}
+  .sub{font-size:11px;color:var(--mute);letter-spacing:.16em;margin-top:2px}
+  .stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;
+    color:var(--dim);background:rgba(255,255,255,.03);font-family:var(--mono);
+    display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .pill b{color:var(--ink);font-weight:600}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+  .pill.ok{color:var(--ok);border-color:rgba(53,196,162,.34);background:rgba(53,196,162,.1)}
+  .pill.ok .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .pill.warn{color:var(--warn);border-color:rgba(245,165,36,.34);background:rgba(245,165,36,.1)}
+  .pill.warn .dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .pill.bad{color:var(--bad);border-color:rgba(229,72,77,.38);background:rgba(229,72,77,.1)}
+  .pill.bad .dot{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+
+  /* ---------------- 卡片 ---------------- */
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0)),var(--panel);
+    border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,.22)}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line2);
+    min-height:48px}
+  .card-h h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.05em}
+  .card-h .hint{margin-left:auto;font-size:11.5px;color:var(--mute);font-weight:400}
+  .card-b{padding:16px}
+  .main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px}
+  @media (max-width:1020px){.main{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+  /* ---------------- 画面 ---------------- */
+  .stage{position:relative;aspect-ratio:4/3;background:linear-gradient(180deg,#0D141C,#070B10);overflow:hidden}
+  .stage img{width:100%;height:100%;object-fit:cover;display:block}
+  .stage .guide{position:absolute;inset:9% 20%;border:1.5px dashed rgba(255,255,255,.13);
+    border-radius:20px;pointer-events:none}
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:0;
+    box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .25s var(--ease)}
+  .stage.saving::after{box-shadow:inset 0 0 0 2px rgba(53,196,162,.55)}
+  .stage.paused::after{box-shadow:inset 0 0 0 2px rgba(245,165,36,.5)}
+  .stage .nofeed{position:absolute;inset:0;display:none;place-items:center;text-align:center;
+    background:repeating-linear-gradient(45deg,#0B1016,#0B1016 14px,#0C1219 14px,#0C1219 28px)}
+  .stage.nofeed .nofeed{display:grid}
+  .nofeed .t{font-family:var(--serif);font-size:16px;color:var(--dim);letter-spacing:.1em}
+  .nofeed .s{font-size:12px;color:var(--mute);margin-top:8px}
+  .pausedTag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+    font-family:var(--serif);font-size:26px;letter-spacing:.4em;padding:12px 26px 12px 34px;
+    color:#FFE4B8;background:rgba(11,15,20,.72);border:1px solid rgba(245,165,36,.45);
+    border-radius:14px;backdrop-filter:blur(3px);display:none;pointer-events:none}
+  .stage.paused .pausedTag{display:block}
+
+  .targetHud{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:12px;
+    background:rgba(8,12,17,.62);padding:9px 16px 9px 13px;border-radius:16px;
+    border:1px solid rgba(255,255,255,.06);backdrop-filter:blur(3px);max-width:70%}
+  .targetHud .g{font-family:var(--serif);font-size:48px;line-height:1;font-weight:700;
+    text-shadow:0 0 24px rgba(217,74,61,.55);min-width:48px;text-align:center}
+  .targetHud .m{min-width:0}
+  .targetHud .m b{display:block;font-size:13px;font-family:var(--serif);letter-spacing:.14em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .targetHud .m span{font-size:11px;color:var(--dim);letter-spacing:.06em;display:block;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .targetHud .m em{font-style:normal;color:var(--gold)}
+
+  .gateHud{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:12px;
+    background:rgba(8,12,17,.5);border-radius:18px;padding:8px 14px 8px 8px;backdrop-filter:blur(3px)}
+  .ring{width:84px;height:84px;position:relative;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .lab{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1}
+  .ring .lab b{font-family:var(--mono);font-size:17px}
+  .ring .lab span{display:block;font-size:9px;color:var(--mute);letter-spacing:.16em;margin-top:2px}
+  .gateTxt{max-width:190px;font-size:12.5px;line-height:1.45}
+  .gateTxt .st{font-weight:600}
+  .gateTxt .rs{color:var(--dim);font-size:11.5px;margin-top:3px;word-break:break-word}
+
+  .banner{position:absolute;left:16px;bottom:14px;right:160px;font-size:13px;display:none;
+    background:rgba(245,165,36,.15);border-left:3px solid var(--warn);color:#F6DCAE;
+    padding:8px 12px;border-radius:0 9px 9px 0;line-height:1.5;backdrop-filter:blur(3px)}
+  .banner.show{display:block}
+  .banner.ok{background:rgba(53,196,162,.14);border-color:var(--ok);color:#B9EEDF}
+  .banner.hint{background:rgba(91,157,255,.13);border-color:var(--blue);color:#C6D9F7}
+  .banner.bad{background:rgba(229,72,77,.16);border-color:var(--bad);color:#FFC4C5}
+
+  /* 摄像头全灰提示 */
+  .camWarn{display:none;padding:9px 16px;background:rgba(245,165,36,.12);
+    border-top:1px solid rgba(245,165,36,.25);color:#F6DCAE;font-size:12px;line-height:1.6}
+  .camWarn.show{display:block}
+
+  /* 控制条 */
+  .controls{border-top:1px solid var(--line2);padding:14px 16px;display:flex;gap:12px;
+    flex-wrap:wrap;align-items:flex-end;background:linear-gradient(180deg,rgba(255,255,255,.018),transparent)}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field>label{font-size:10.5px;color:var(--mute);letter-spacing:.12em;white-space:nowrap}
+  select,input[type=number],input[type=text]{background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-family:inherit;
+    font-size:13px;outline:none;min-width:0;transition:border-color .15s}
+  select:focus,input:focus{border-color:rgba(217,74,61,.6);box-shadow:0 0 0 3px rgba(217,74,61,.1)}
+  .controls .grow{flex:1 1 210px}
+  .controls .num{width:96px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:inherit;font-size:13px;padding:9px 16px;border-radius:11px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+    transition:all .16s var(--ease);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+  button:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:disabled{opacity:.36;cursor:not-allowed}
+  button.primary{background:var(--seal);border-color:transparent;color:#fff;
+    box-shadow:0 7px 20px rgba(217,74,61,.3)}
+  button.primary:hover:not(:disabled){filter:brightness(1.09)}
+  button.good{background:rgba(53,196,162,.16);border-color:rgba(53,196,162,.4);color:#A9EBDA}
+  button.ghost{background:transparent}
+  button.sm{font-size:11.5px;padding:5px 11px;border-radius:9px}
+  .condNote{font-size:11.5px;color:var(--warn);margin-top:8px;display:none}
+  .condNote.show{display:block}
+
+  /* ---------------- 右栏：本轮 ---------------- */
+  .bigrow{display:flex;align-items:baseline;gap:8px;font-family:var(--mono)}
+  .bigrow .n{font-size:44px;font-variant-numeric:tabular-nums;line-height:1;
+    transition:color .2s}
+  .bigrow .of{font-size:14px;color:var(--mute)}
+  .bigrow .of b{color:var(--dim);font-size:16px}
+  .bigrow .eta{margin-left:auto;font-size:12px;color:var(--dim);font-family:var(--sans);white-space:nowrap}
+  .bar{height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:12px 0 4px}
+  .bar>i{display:block;height:100%;width:0;border-radius:6px;
+    background:linear-gradient(90deg,var(--ok),#7EE0C7);transition:width .3s var(--ease)}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--mute)}
+  .meta code{font-family:var(--mono);color:var(--dim);font-size:11px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .meta .k{color:var(--mute)}
+  .sessline{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--mute)}
+  .sessline .st{font-family:var(--sans);font-size:11.5px;color:var(--dim)}
+  .badge{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);
+    color:var(--dim);font-family:var(--sans);letter-spacing:.06em}
+  .badge.live{color:#A9EBDA;border-color:rgba(53,196,162,.4);background:rgba(53,196,162,.12)}
+  .badge.pause{color:#FFDCA0;border-color:rgba(245,165,36,.4);background:rgba(245,165,36,.12)}
+  .badge.done{color:var(--gold);border-color:rgba(232,192,106,.4);background:rgba(232,192,106,.1)}
+
+  /* 门控灯 */
+  .lights{display:flex;flex-direction:column;gap:9px}
+  .lit{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--dim);
+    transition:color .18s}
+  .lit .d{width:9px;height:9px;border-radius:50%;background:#33404F;flex:none;transition:all .18s}
+  .lit.on{color:var(--ink)}
+  .lit.on .d{background:var(--ok);box-shadow:0 0 9px var(--ok)}
+  .lit.warn .d{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+  .lit.bad .d{background:var(--bad);box-shadow:0 0 9px var(--bad)}
+  .lit .v{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mute)}
+  .handinfo{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);
+    border-top:1px solid var(--line2);margin-top:12px;padding-top:10px}
+  .handinfo b{color:var(--dim);font-family:var(--mono);font-weight:500}
+
+  /* ---------------- 类别 ---------------- */
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+  @media (max-width:1080px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  @media (max-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;aspect-ratio:1/1.06;padding:10px 6px 14px;border:1px solid var(--line2);
+    border-radius:13px;background:rgba(255,255,255,.022);color:var(--dim);
+    transition:all .16s var(--ease);overflow:hidden;font-family:var(--sans)}
+  .cell:hover:not(:disabled){border-color:rgba(255,255,255,.24);color:var(--ink);
+    background:rgba(255,255,255,.05);transform:translateY(-1px)}
+  .cell .k{position:absolute;left:7px;top:5px;font-family:var(--mono);font-size:9.5px;color:#3E4A59}
+  .cell .g{font-family:var(--serif);font-size:25px;line-height:1.1;color:inherit}
+  .cell .id{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--mute)}
+  .cell .cnt{font-family:var(--mono);font-size:11px;color:var(--mute)}
+  .cell .cnt.full{color:var(--ok)}
+  .cell .mini{position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;
+    background:rgba(255,255,255,.08);overflow:hidden}
+  .cell .mini i{display:block;height:100%;width:0;background:var(--gold);
+    border-radius:2px;transition:width .3s var(--ease)}
+  .cell.on{border-color:var(--seal);color:#fff;background:var(--sealDim);
+    box-shadow:inset 0 0 0 1px rgba(217,74,61,.45),0 6px 18px rgba(217,74,61,.14)}
+  .cell.on .id,.cell.on .cnt{color:#FFB4A8}
+  .cell.on .mini i{background:var(--seal)}
+  .cell .mvp{position:absolute;right:7px;top:5px;width:5px;height:5px;border-radius:50%;
+    background:rgba(232,192,106,.65)}
+  .cell .live{position:absolute;right:7px;top:5px;font-size:9px;color:var(--ok);display:none}
+  .cell.on .live{display:block}
+  .cell.on .mvp{display:none}
+
+  /* ---------------- 计划 / 质检 ---------------- */
+  .planrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .planrow .field{flex:1 1 150px}
+  .steps{display:flex;flex-direction:column;gap:6px;margin-top:14px;max-height:210px;overflow:auto}
+  .stp{display:grid;grid-template-columns:20px 38px minmax(0,1fr) 74px;gap:10px;align-items:center;
+    font-size:12px;color:var(--dim);padding:6px 9px;border-radius:9px;border:1px solid transparent}
+  .stp .no{font-family:var(--mono);color:var(--mute);font-size:11px}
+  .stp .cn{font-family:var(--serif);font-size:16px;color:var(--ink)}
+  .stp .cond{font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .stp .prog{height:5px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}
+  .stp .prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+  .stp .num{font-family:var(--mono);font-size:11px;text-align:right;color:var(--mute)}
+  .stp.active{border-color:rgba(232,192,106,.45);background:rgba(232,192,106,.07)}
+  .stp.done{color:var(--ok)}
+  .stp.done .prog i{background:var(--ok)}
+  .stp.done .num{color:var(--ok)}
+
+  .ql{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .qi{display:flex;gap:10px;font-size:12.5px;color:var(--dim);line-height:1.55}
+  .qi .m{flex:none;width:16px;text-align:center}
+  .qi.ok{color:var(--dim)} .qi.warn{color:#F6DCAE} .qi.error{color:#FFB4B6}
+  .qi b{color:var(--ink);font-weight:600}
+  .qsum{font-size:11.5px;color:var(--mute);margin-left:auto;font-family:var(--mono)}
+  .empty{color:var(--mute);font-size:12.5px;line-height:1.7}
+
+  footer{margin-top:20px;font-size:11.5px;color:var(--mute);display:flex;gap:16px;
+    flex-wrap:wrap;align-items:center;border-top:1px solid var(--line2);padding-top:14px}
+  kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:5px;padding:1px 6px;color:var(--dim);background:rgba(255,255,255,.03)}
+  footer code{font-family:var(--mono);color:var(--dim)}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(100px);
+    background:#1b2532;border:1px solid var(--line);color:var(--ink);padding:11px 20px;
+    border-radius:12px;font-size:13px;opacity:0;transition:all .26s var(--ease);z-index:120;
+    max-width:86vw;box-shadow:0 16px 40px rgba(0,0,0,.45);line-height:1.5;pointer-events:none}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  #toast.bad{border-color:rgba(229,72,77,.55);color:#FFC4C5}
+  #toast.ok{border-color:rgba(53,196,162,.5);color:#B9EEDF}
+
+  /* 断线遮罩 */
+  #offline{position:fixed;inset:0;background:rgba(7,10,14,.88);z-index:110;
+    display:none;place-items:center;padding:24px;backdrop-filter:blur(3px)}
+  #offline.show{display:grid}
+  #offline .box{max-width:580px;width:100%;background:var(--panel);
+    border:1px solid rgba(229,72,77,.45);border-radius:var(--r3);padding:26px 28px;
+    box-shadow:0 28px 70px rgba(0,0,0,.65)}
+  #offline h3{margin:0 0 8px;font-family:var(--serif);font-size:20px;color:#FF9C8D;letter-spacing:.06em}
+  #offline .sub2{font-size:12.5px;color:var(--mute);margin-bottom:16px;font-family:var(--mono);
+    line-height:1.7}
+  #offline ol{margin:0 0 18px;padding-left:20px;color:var(--dim);font-size:13px;line-height:1.9}
+  #offline ol b{color:var(--ink)}
+  #offline code{font-family:var(--mono);background:rgba(255,255,255,.07);
+    padding:2px 6px;border-radius:5px;color:var(--ink)}
+  #offline .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #offline .auto{font-size:12px;color:var(--mute);margin-left:auto}
+  #ofile{display:none;font-size:13px;line-height:1.85;color:#F6DCAE;
+    background:rgba(245,165,36,.12);border-left:3px solid var(--warn);
+    padding:10px 13px;border-radius:0 9px 9px 0;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="mark">印</div>
+    <div>
+      <h1>结印 · 数据采集台</h1>
+      <div class="sub">MEDIAPIPE 21 点 · 稳定性门控 · 增量落盘</div>
+    </div>
+    <div class="stats">
+      <a class="pill" href="/recognize" style="text-decoration:none">识别练习 →</a>
+      <span class="pill" id="pConn"><span class="dot"></span>连接中…</span>
+      <span class="pill" id="pCam"><span class="dot"></span>摄像头 …</span>
+      <span class="pill" id="pPerf">—</span>
+      <span class="pill" id="pHand">未检测到手</span>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- ================= 实时画面 + 控制 ================= -->
+    <div class="card">
+      <div class="card-h">
+        <h2>实时画面</h2>
+        <span class="hint" id="resHint">等待画面…</span>
+        <button class="sm ghost" id="btnCam" title="画面全灰时，试下一个摄像头/驱动后端">换个摄像头</button>
+        <button class="sm ghost" id="btnReloadStream" title="视频卡住时点这里重新挂载画面">重载画面</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <img id="video" alt="摄像头实时画面" />
+        <div class="guide"></div>
+        <div class="nofeed">
+          <div>
+            <div class="t">暂无画面</div>
+            <div class="s">摄像头未出帧，或服务正在启动；稍等片刻会自动恢复</div>
+          </div>
+        </div>
+        <div class="pausedTag">已暂停</div>
+
+        <div class="targetHud">
+          <div class="g" id="tGlyph">—</div>
+          <div class="m">
+            <b id="tName">未开始</b>
+            <span id="tCond">点下方类别，立即开始一轮采集</span>
+          </div>
+        </div>
+
+        <div class="banner" id="banner"></div>
+
+        <div class="gateHud">
+          <div class="ring">
+            <svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/>
+              <circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#5E6B7C" stroke-width="7"
+                      stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"
+                      style="transition:stroke-dashoffset .12s linear,stroke .2s"/>
+            </svg>
+            <div class="lab"><div><b id="arcPct">0</b><span>STABLE</span></div></div>
+          </div>
+          <div class="gateTxt">
+            <div class="st" id="gateState">未开始</div>
+            <div class="rs" id="gateReason">点下方类别开始</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="camWarn" id="camWarn"></div>
+
+      <div class="controls">
+        <div class="field grow">
+          <label>本轮类别</label>
+          <input type="text" id="labelIn" value="—" readonly
+                 title="在下方类别网格里点选即可切换" />
+        </div>
+        <div class="field">
+          <label>光照 / 背景</label>
+          <select id="bgTag">
+            <option value="desk_day">desk_day 白天书桌</option>
+            <option value="desk_night">desk_night 夜间台灯</option>
+            <option value="wall">wall 纯色墙</option>
+            <option value="cluttered">cluttered 杂物背景</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>拍摄距离</label>
+          <select id="distTag">
+            <option value="near">near 约 30cm</option>
+            <option value="mid" selected>mid 约 50cm</option>
+            <option value="far">far 约 80cm</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>目标帧数</label>
+          <input type="number" id="targetIn" class="num" min="10" max="2000" step="10" value="120" />
+        </div>
+      </div>
+      <div class="controls" style="padding-top:0;border-top:none">
+        <div class="btnrow" style="flex:1">
+          <button class="primary" id="btnStart">开始 / 重开本轮</button>
+          <button id="btnPause" disabled>暂停</button>
+          <button id="btnStop" disabled>结束本轮</button>
+        </div>
+        <div class="condNote" id="condNote">条件改动将在下一轮生效（点类别或「重开本轮」）</div>
+      </div>
+    </div>
+
+    <!-- ================= 右栏 ================= -->
+    <div class="col">
+      <div class="card">
+        <div class="card-h">
+          <h2>本轮进度</h2>
+          <span class="hint" id="sessId">—</span>
+        </div>
+        <div class="card-b">
+          <div class="bigrow">
+            <span class="n" id="count">0</span>
+            <span class="of">/ <b id="target">120</b> 帧</span>
+            <span class="eta" id="eta">—</span>
+          </div>
+          <div class="bar"><i id="bar"></i></div>
+          <div class="meta">
+            <span class="sessline"><span class="badge" id="sessBadge">未开始</span></span>
+            <span><span class="k">已用</span> <code id="elapsed">0 s</code></span>
+            <span><span class="k">类别</span> <code id="curLabelTxt">—</code></span>
+          </div>
+          <div class="meta" style="margin-top:6px">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              <span class="k">落盘</span> <code id="sessDir" title="">—</code>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>门控条件</h2><span class="hint">全绿才落盘</span></div>
+        <div class="card-b">
+          <div class="lights">
+            <div class="lit" id="lHand"><span class="d"></span><span>检测到手</span><span class="v" id="lHandV">0 只</span></div>
+            <div class="lit" id="lStable"><span class="d"></span><span id="lStableTxt">连续稳定</span><span class="v" id="lStableV">0/5</span></div>
+            <div class="lit" id="lWarn"><span class="d"></span><span id="lWarnTxt">质量达标</span></div>
+            <div class="lit" id="lSave"><span class="d"></span><span>正在写入 CSV</span><span class="v" id="lSaveV">待机</span></div>
+          </div>
+          <div class="handinfo">
+            <span>手数（平滑）<b id="hiEff">0</b></span>
+            <span>原始检测<b id="hiRaw">0</b></span>
+            <span>手性<b id="hiSide">—</b></span>
+            <span>置信<b id="hiScore">—</b></span>
+            <span>抖动<b id="hiFlick">0%</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 类别 ================= -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-h">
+      <h2>选择类别</h2>
+      <span class="hint">点选 = 立即开始该类新的一轮 · 数字键 1–9 快速切换 · 角标为全库累计帧数</span>
+    </div>
+    <div class="card-b"><div class="grid" id="grid"></div></div>
+  </div>
+
+  <!-- ================= 计划 + 质检 ================= -->
+  <div class="main" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><h2>串行采集计划</h2><span class="hint">按协议自动跑完「类别 × 条件」</span></div>
+      <div class="card-b">
+        <div class="planrow">
+          <div class="field" style="flex:2 1 240px">
+            <label>计划</label>
+            <select id="planSel"></select>
+          </div>
+          <div class="field">
+            <label>每步帧数</label>
+            <input type="number" id="planTarget" class="num" min="10" max="2000" step="10" value="120" />
+          </div>
+          <div class="btnrow">
+            <button class="primary" id="btnPlan">启动计划</button>
+            <button class="ghost" id="btnPlanStop" disabled>停止计划</button>
+          </div>
+        </div>
+        <div class="steps" id="steps">
+          <div class="empty">未启动计划。启动后会按顺序自动切换类别与条件，每步达标自动进入下一步。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>数据质检</h2>
+        <span class="qsum" id="qsum"></span>
+        <span class="hint" style="margin-left:8px">不过不训练</span>
+      </div>
+      <div class="card-b">
+        <button id="btnCheck">运行质检</button>
+        <div class="ql" id="ql">
+          <div class="empty">还没运行。建议每采完一轮就跑一次。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span><kbd>1</kbd>–<kbd>9</kbd> 切类别 · <kbd>空格</kbd> 暂停/继续 · <kbd>Esc</kbd> 结束本轮</span>
+    <span>存盘位置 <code>data/raw/session_*/samples.csv</code></span>
+    <span>停止服务：控制台 Ctrl+C，或右侧按钮</span>
+    <button id="btnShutdown" class="sm" style="margin-left:auto">停止采集服务</button>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="offline"><div class="box">
+  <h3>采集服务已停止</h3>
+  <div class="sub2">连续 <b id="ofail">0</b> 次连接 <span id="ohost">本机</span> 失败 ·
+    页面本身没问题，是后台的 Python 服务没了</div>
+  <div id="ofile">
+    检测到你是<b>直接双击打开了 HTML 文件</b>（<code>file://</code>），这种打开方式没有同源的后台服务。
+    请关掉这个标签页，改为双击 <code>采集数据.bat</code>，用浏览器打开它打印的
+    <code>http://127.0.0.1:8765/</code>。
+  </div>
+  <ol>
+    <li>运行 <code>采集数据.bat</code> 的那个<b>黑窗口</b>还在吗？关掉窗口 = 服务停止。</li>
+    <li>重新双击 <code>采集数据.bat</code> 启动即可（端口被占会自动顺延）。</li>
+    <li>如果是崩溃，看 <code>data\_logs\server_*.log</code> 里的最后几行。</li>
+  </ol>
+  <div class="row">
+    <button class="primary" id="btnReconnect">立即重连</button>
+    <button class="ghost" id="btnReloadPage">刷新页面</button>
+    <span class="auto">服务恢复后本页会自动重连，不用手动刷新</span>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+
+/* ==================================================================
+   状态与工具
+   ================================================================== */
+const $ = (id) => document.getElementById(id);
+const SEALS_FALLBACK = [
+  ["zi","子"],["chou","丑"],["yin","寅"],["mao","卯"],["chen","辰"],["si","巳"],
+  ["wu","午"],["wei","未"],["shen","申"],["you","酉"],["xu","戌"],["hai","亥"],["none","无"]
+].map(([id, cn]) => ({ id, cn, mvp: false }));
+
+const S = {
+  data: null,                 // 最近一次 /api/state
+  seals: [],                  // 后端下发的类别表
+  sealsKey: "",
+  curLabel: "",               // 界面上选中的类别
+  planKeys: "",               // 计划下拉的重建签名
+  blankWarned: false,
+  offline: false,
+  failures: 0,
+  latency: 0,
+  connText: "",
+  pollTimer: null,
+  streamBackoff: 1500,
+  planKey: "",
+  lastSessionId: "",
+  lastActive: false,
+  lastCount: 0,
+  warned: new Map(),          // 同类提示限频
+};
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const num = (v, d = 0) => (typeof v === "number" && isFinite(v) ? v : d);
+
+let toastTimer = null;
+function toast(msg, kind) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (kind ? " " + kind : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ""; }, 2800);
+}
+
+/* 同一类提示最多 10 秒弹一次，避免轮询把屏幕刷满 */
+function warnThrottled(key, msg) {
+  const now = Date.now();
+  if (now - (S.warned.get(key) || 0) < 10000) return;
+  S.warned.set(key, now);
+  toast(msg, "bad");
+}
+
+function cnOf(id) {
+  const list = S.seals.length ? S.seals : SEALS_FALLBACK;
+  const hit = list.find((x) => x.id === id);
+  return hit ? hit.cn : (id || "—");
+}
+
+function currentTarget() {
+  const v = parseInt($("targetIn").value, 10);
+  return isFinite(v) ? clamp(v, 10, 2000) : 120;
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(num(sec)));
+  if (sec < 60) return sec + " s";
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + " 分 " + (s < 10 ? "0" : "") + s + " 秒";
+}
+
+function setConn(kind, text) {
+  if (S.connText === kind + "|" + text) return;   // 轮询很密，内容没变就不动 DOM
+  S.connText = kind + "|" + text;
+  const p = $("pConn");
+  p.className = "pill" + (kind ? " " + kind : "");
+  p.innerHTML = '<span class="dot"></span>' + text;
+}
+
+/* ==================================================================
+   请求封装：明确区分「服务不可达」与「服务报错」
+   ================================================================== */
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(path, body === undefined
+      ? { cache: "no-store" }
+      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (e) {
+    toast("连不上采集服务：确认「采集数据.bat」的黑窗口还开着", "bad");
+    return null;
+  }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* 非 JSON 响应 */ }
+  if (!r.ok || (j && j.ok === false)) {
+    toast((j && j.error) || ("请求失败 HTTP " + r.status), "bad");
+    return null;
+  }
+  return j || {};
+}
+
+/* ==================================================================
+   轮询：单条轮询链；只有「连不上/超时」才算断开
+   ================================================================== */
+function schedulePoll(delay) {
+  clearTimeout(S.pollTimer);
+  S.pollTimer = setTimeout(poll, delay);
+}
+
+async function poll() {
+  S.pollTimer = null;
+  const t0 = performance.now();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3000);
+  let resp;
+  try {
+    resp = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    onUnreachable();
+    return;
+  }
+  clearTimeout(timer);
+  S.latency = Math.max(1, Math.round(performance.now() - t0));
+
+  if (!resp.ok) {
+    // 服务活着，只是这个接口报错：不算断线，也不弹「服务已停止」
+    S.failures = 0;
+    setConn("warn", "服务异常 · HTTP " + resp.status);
+    warnThrottled("http" + resp.status, "状态接口返回 HTTP " + resp.status + "（服务仍在运行）");
+    schedulePoll(1000);
+    return;
+  }
+
+  let s;
+  try {
+    s = await resp.json();
+  } catch (e) {
+    // 服务活着，但内容不是合法 JSON —— 服务端 bug，不是断线
+    S.failures = 0;
+    setConn("warn", "数据异常");
+    console.error("状态响应不是合法 JSON（服务仍在运行）：", e);
+    warnThrottled("json", "服务返回了无法解析的数据，页面暂未更新（服务仍在运行）");
+    schedulePoll(1000);
+    return;
+  }
+
+  S.failures = 0;
+  const wasOffline = S.offline;
+  if (wasOffline) {
+    hideOffline();
+    attachStream();
+    toast("已重新连上采集服务", "ok");
+  }
+  setConn("ok", "已连接 · " + S.latency + " ms");
+  renderAll(s);
+  schedulePoll(document.hidden ? 1200 : 250);
+}
+
+function onUnreachable() {
+  S.failures++;
+  if (S.failures >= 3) {
+    if (!S.offline) showOffline(S.failures);
+    else $("ofail").textContent = S.failures;
+    setConn("bad", "已断开");
+  } else {
+    setConn("warn", "重连中…");
+  }
+  schedulePoll(S.offline ? 1000 : 250);
+}
+
+function showOffline(n) {
+  S.offline = true;
+  $("ofail").textContent = n;
+  $("offline").className = "show";
+  $("offline").querySelector("h3").textContent = "采集服务已停止";
+  $("pCam").className = "pill bad";
+  $("pCam").innerHTML = '<span class="dot"></span>服务已停止';
+  if (location.protocol === "file:") {
+    $("offline").querySelector("h3").textContent = "这个页面连不到采集服务";
+    $("ofile").style.display = "block";
+  } else {
+    $("ohost").textContent = location.host || "本机";
+    $("ofile").style.display = "none";
+  }
+}
+
+function hideOffline() {
+  S.offline = false;
+  S.streamBackoff = 1500;
+  $("offline").className = "";
+}
+
+/* ==================================================================
+   视频流：断流退避重连 + 无画面占位
+   ================================================================== */
+const vid = $("video");
+
+function attachStream() {
+  if (S.offline) return;
+  vid.src = "/stream.mjpg?t=" + Date.now();
+}
+
+vid.onerror = () => {
+  if (S.offline) return;
+  S.streamBackoff = Math.min(8000, S.streamBackoff * 1.6);
+  setTimeout(() => { if (!S.offline) attachStream(); }, S.streamBackoff);
+};
+
+setInterval(() => {
+  const live = !S.offline && vid.naturalWidth > 0;
+  $("stage").classList.toggle("nofeed", !live);
+}, 1500);
+
+function renderCamera(cam) {
+  const blank = !!cam.blank;
+  const pCam = $("pCam");
+  if (cam.open && !blank) {
+    pCam.className = "pill ok";
+    pCam.innerHTML = '<span class="dot"></span>摄像头 <b>' + cam.width + "×" + cam.height + "</b>";
+  } else if (cam.open && blank) {
+    pCam.className = "pill warn";
+    pCam.innerHTML = '<span class="dot"></span>画面全灰';
+  } else {
+    pCam.className = "pill bad";
+    pCam.innerHTML = '<span class="dot"></span>' + (cam.error || "摄像头未就绪");
+  }
+  $("resHint").textContent = cam.open
+    ? (blank ? "画面全灰 · 检查挡板/权限"
+             : cam.width + "×" + cam.height + " · " + num(cam.fps).toFixed(1) + " FPS")
+    : "无信号";
+  const warn = $("camWarn");
+  warn.className = "camWarn" + (blank ? " show" : "");
+  if (blank) {
+    warn.textContent = "画面全灰（摄像头 " + (cam.index ?? "?") + " / " +
+      (cam.backend || "?") + "）：先检查摄像头隐私挡板、Windows「设置 → 隐私 → 相机」，" +
+      "或点上方「换个摄像头」。";
+    if (!S.blankWarned) {
+      S.blankWarned = true;
+      toast("画面全灰：检查隐私挡板，或点「换个摄像头」", "bad");
+    }
+  } else {
+    S.blankWarned = false;
+  }
+  $("pPerf").textContent = "MediaPipe " + num(cam.ms).toFixed(1) + " ms";
+}
+
+/* ==================================================================
+   类别网格
+   ================================================================== */
+function buildGrid(seals) {
+  S.seals = seals;
+  S.sealsKey = seals.map((x) => x.id + ":" + x.cn).join(",");
+  $("grid").innerHTML = seals.map((s, i) => `
+    <button class="cell" type="button" data-label="${s.id}"
+            title="${s.cn}（${s.id}）${s.mvp ? " · MVP 批次" : ""}">
+      <span class="k">${i < 9 ? i + 1 : ""}</span>
+      ${s.mvp ? '<span class="mvp"></span>' : ""}
+      <span class="live">●</span>
+      <span class="g">${s.cn}</span>
+      <span class="id">${s.id}</span>
+      <span class="cnt" data-cnt>0</span>
+      <span class="mini"><i data-mini></i></span>
+    </button>`).join("");
+
+  if (!S.curLabel || !seals.some((x) => x.id === S.curLabel)) {
+    S.curLabel = (seals.find((x) => x.mvp) || seals[0] || { id: "zi" }).id;
+  }
+  syncLabelUI();
+}
+
+function syncLabelUI() {
+  $("labelIn").value = S.curLabel ? (cnOf(S.curLabel) + "（" + S.curLabel + "）") : "—";
+  document.querySelectorAll(".cell").forEach((c) =>
+    c.classList.toggle("on", c.dataset.label === S.curLabel));
+}
+
+function renderGrid(s, sessTarget) {
+  const prog = s.progress || {};
+  const target = sessTarget || currentTarget();
+  document.querySelectorAll(".cell").forEach((c) => {
+    const id = c.dataset.label;
+    const p = prog[id] || { frames: 0, sessions: 0 };
+    const frames = num(p.frames);
+    c.querySelector("[data-cnt]").textContent = frames + " 帧";
+    c.querySelector("[data-cnt]").classList.toggle("full", frames >= target);
+    c.querySelector("[data-mini]").style.width =
+      Math.min(100, target ? (100 * frames / target) : 0) + "%";
+    c.title = cnOf(id) + "（" + id + "）· 累计 " + frames + " 帧 / " + num(p.sessions) +
+      " 个会话" + (p.bg_tags && p.bg_tags.length ? " · " + p.bg_tags.join("、") : "");
+  });
+}
+
+$("grid").addEventListener("click", (e) => {
+  const cell = e.target.closest(".cell");
+  if (!cell) return;
+  startRound(cell.dataset.label);
+});
+
+/* ==================================================================
+   渲染：画面 HUD / 本轮 / 门控 / 计划
+   ================================================================== */
+const GATE_COLOR = {
+  saving: "#35C4A2", unstable: "#F5A524", warning: "#F5A524",
+  countjitter: "#5B9DFF", paused: "#F5A524", nohand: "#5E6B7C", idle: "#5E6B7C",
+};
+
+function renderAll(s) {
+  S.data = s;
+  const seals = (s.seals && s.seals.length) ? s.seals : SEALS_FALLBACK;
+  const key = seals.map((x) => x.id + ":" + x.cn).join(",");
+  if (key !== S.sealsKey) buildGrid(seals);
+
+  const ss = s.session || {};
+  const g = s.gate || {};
+
+  // 服务端有活跃会话时，界面选中项跟随服务端（计划自动推进时也一致）
+  if (ss.active && ss.label && ss.label !== S.curLabel) {
+    S.curLabel = ss.label;
+  }
+  syncLabelUI();
+
+  const target = ss.active && ss.target ? ss.target : currentTarget();
+
+  renderCamera(s.camera || {});
+
+  // ---- 手掌状态 ----
+  const eff = num(g.effective_count);
+  const rawCnt = num(s.hand && s.hand.count);
+  const ph = $("pHand");
+  if (rawCnt > 0) {
+    const flick = num(g.flicker);
+    ph.className = "pill " + (eff >= 2 ? "ok" : (flick > 0.3 ? "warn" : "ok"));
+    ph.innerHTML = '<span class="dot"></span>' + eff + " 只手" +
+      (flick > 0.3 ? " · 抖 " + Math.round(flick * 100) + "%" : "") +
+      " <b>" + num(s.hand.score).toFixed(2) + "</b>";
+  } else {
+    ph.className = "pill";
+    ph.innerHTML = '<span class="dot"></span>未检测到手';
+  }
+
+  // ---- 画面 HUD ----
+  const activeCn = ss.active ? cnOf(ss.label) : cnOf(S.curLabel);
+  $("tGlyph").textContent = ss.active ? activeCn : (S.curLabel ? activeCn : "—");
+  $("tName").textContent = ss.active
+    ? (activeCn + "印 · 第 " + (num(ss.count) + 1) + " 帧")
+    : (S.curLabel ? "待开始 · " + activeCn + "印" : "未开始");
+  $("tCond").textContent = ss.active
+    ? (ss.bg_tag + " · " + ss.dist_tag + " · 目标 " + num(ss.target) + " 帧")
+    : "点下方类别，立即开始一轮采集";
+
+  // ---- 门控环 ----
+  const need = Math.max(1, num(g.stable_need, 5));
+  const run = Math.max(0, num(g.stable_run));
+  const frac = clamp((run + (g.state === "saving" ? 1 : 0)) / need, 0, 1);
+  $("arc").setAttribute("stroke-dashoffset", (263.9 * (1 - frac)).toFixed(1));
+  $("arc").setAttribute("stroke", GATE_COLOR[g.state] || "#5E6B7C");
+  $("arcPct").textContent = Math.round(frac * 100) + "%";
+  $("gateState").textContent = g.state_cn || "未开始";
+  $("gateState").style.color = GATE_COLOR[g.state] || "var(--ink)";
+
+  const warnings = g.warnings || [];
+  const hints = g.hints || [];
+  $("gateReason").textContent = warnings.length ? warnings.join(" / ")
+    : (hints.length ? hints[0] : (g.reason || "—"));
+
+  // ---- 横幅 ----
+  const banner = $("banner");
+  if (s.paused) {
+    banner.className = "banner show";
+    banner.textContent = "⏸ 已暂停 —— 按空格或点「继续」恢复";
+  } else if (warnings.length) {
+    banner.className = "banner show bad";
+    banner.textContent = "● " + warnings.join("　·　");
+  } else if (hints.length) {
+    banner.className = "banner show hint";
+    banner.textContent = "ⓘ " + hints.join("　·　");
+  } else if (g.state === "saving") {
+    banner.className = "banner show ok";
+    banner.textContent = "● 正在采集 · 保持住";
+  } else if (g.state === "nohand") {
+    banner.className = "banner show hint";
+    banner.textContent = "ⓘ 把手放进中间的虚线框里";
+  } else {
+    banner.className = "banner";
+  }
+
+  const stage = $("stage");
+  stage.classList.toggle("saving", g.state === "saving" && !s.paused);
+  stage.classList.toggle("paused", !!s.paused);
+
+  // ---- 本轮进度 ----
+  const count = num(ss.count);
+  $("count").textContent = count;
+  $("target").textContent = target;
+  $("bar").style.width = (target ? Math.min(100, 100 * count / target) : 0) + "%";
+  $("bar").style.background = ss.active && target && count >= target
+    ? "linear-gradient(90deg,#E8C06A,#F6DCAE)" : "";
+
+  if (!ss.active) {
+    $("eta").textContent = "—";
+    $("sessId").textContent = "—";
+    $("sessDir").textContent = "—";
+    $("sessDir").title = "";
+    $("elapsed").textContent = "0 s";
+    $("curLabelTxt").textContent = S.curLabel || "—";
+  } else {
+    $("eta").textContent = (ss.eta === null || ss.eta === undefined || !isFinite(ss.eta))
+      ? "估算中…" : ("还需约 " + Math.max(0, Math.round(ss.eta)) + " s");
+    $("sessId").textContent = ss.session_id || "—";
+    $("sessDir").textContent = ss.dir || "—";
+    $("sessDir").title = ss.dir || "";
+    $("elapsed").textContent = fmtDur(ss.elapsed);
+    $("curLabelTxt").textContent = (ss.label_cn || cnOf(ss.label)) + "（" + ss.label + "）";
+  }
+
+  const badge = $("sessBadge");
+  if (s.paused) { badge.className = "badge pause"; badge.textContent = "已暂停"; }
+  else if (!ss.active && ss.done) { badge.className = "badge done"; badge.textContent = "本轮完成"; }
+  else if (ss.active) { badge.className = "badge live"; badge.textContent = "采集中"; }
+  else { badge.className = "badge"; badge.textContent = "未开始"; }
+
+  // ---- 门控灯 ----
+  const hasHand = rawCnt > 0;
+  $("lHand").className = "lit " + (hasHand ? "on" : "off");
+  $("lHandV").textContent = rawCnt + " 只";
+
+  const stableOk = run + 1 >= need;
+  $("lStable").className = "lit " + (stableOk ? "on" : (hasHand ? "warn" : "off"));
+  $("lStableV").textContent = run + "/" + need;
+  $("lStableTxt").textContent = "连续稳定";
+
+  $("lWarn").className = "lit " + (warnings.length ? "bad" : (hasHand ? "on" : "off"));
+  $("lWarnTxt").textContent = warnings.length ? "质量不达标" : "质量达标";
+
+  $("lSave").className = "lit " + (g.state === "saving" && !s.paused ? "on" : "off");
+  $("lSaveV").textContent = s.paused ? "暂停"
+    : (g.state === "saving" ? "写入中" : (ss.active ? "等待" : "待机"));
+
+  $("hiEff").textContent = eff;
+  $("hiRaw").textContent = rawCnt;
+  $("hiSide").textContent = (s.hand && s.hand.handedness)
+    ? (s.hand.handedness === "Left" ? "左" : "右") : "—";
+  $("hiScore").textContent = rawCnt ? num(s.hand.score).toFixed(2) : "—";
+  $("hiFlick").textContent = Math.round(num(g.flicker) * 100) + "%";
+
+  // ---- 按钮 ----
+  $("btnStart").textContent = ss.active ? "重开本轮" : "开始本轮";
+  $("btnPause").disabled = !ss.active;
+  $("btnPause").textContent = s.paused ? "继续" : "暂停";
+  $("btnPause").className = s.paused ? "good" : "";
+  $("btnStop").disabled = !ss.active;
+
+  const plan = s.plan || {};
+  $("btnPlan").disabled = !!plan.active || !!ss.active;
+  $("btnPlanStop").disabled = !plan.active;
+
+  const planKeys = Object.keys(s.plans || {}).join(",");
+  if (planKeys !== S.planKeys) {
+    S.planKeys = planKeys;
+    buildPlanSelect(s.plans, target);
+  }
+
+  renderGrid(s, target);
+  renderPlan(plan);
+  announce(s);
+}
+
+function announce(s) {
+  const ss = s.session || {};
+  if (S.lastSessionId && ss.active && ss.session_id && ss.session_id !== S.lastSessionId) {
+    toast("新一轮：" + cnOf(ss.label) + "印 · " + ss.bg_tag + " / " + ss.dist_tag, "ok");
+  }
+  if (S.lastActive && !ss.active && S.lastCount > 0) {
+    toast("本轮结束 · 共保存 " + S.lastCount + " 帧", "ok");
+  }
+  S.lastSessionId = ss.session_id || "";
+  S.lastActive = !!ss.active;
+  S.lastCount = num(ss.count);
+}
+
+function renderPlan(plan) {
+  const steps = plan.steps || [];
+  const key = plan.active ? JSON.stringify([plan.idx, steps]) : "idle";
+  if (key === S.planKey) return;
+  S.planKey = key;
+
+  if (!plan.active && !steps.length) {
+    $("steps").innerHTML =
+      '<div class="empty">未启动计划。启动后会按顺序自动切换类别与条件，每步达标自动进入下一步。</div>';
+    return;
+  }
+  $("steps").innerHTML = steps.map((st, i) => {
+    const done = st.done || (plan.active && i < plan.idx);
+    const active = plan.active && i === plan.idx;
+    const f = st.target ? Math.max(0, Math.min(100, Math.round(100 * num(st.count) / st.target))) : 0;
+    return `<div class="stp ${done ? "done" : ""} ${active ? "active" : ""}">
+      <span class="no">${i + 1}</span>
+      <span class="cn">${st.label_cn || cnOf(st.label)}</span>
+      <span class="cond">${st.bg_tag} / ${st.dist_tag}<span class="prog"
+        style="display:block;margin-top:5px"><i style="width:${done ? 100 : f}%"></i></span></span>
+      <span class="num">${num(st.count)}/${num(st.target)}</span>
+    </div>`;
+  }).join("");
+}
+
+/* ==================================================================
+   交互动作
+   ================================================================== */
+async function startRound(label) {
+  if (!label) return;
+  const data = S.data;
+  if (data && data.plan && data.plan.active) {
+    if (!confirm("串行计划正在运行。\n手动开始新的一轮会停止计划，继续吗？")) return;
+  }
+  const target = currentTarget();
+  const body = {
+    label,
+    bg_tag: $("bgTag").value,
+    dist_tag: $("distTag").value,
+    target,
+  };
+  const r = await api("/api/session/start", body);
+  if (!r) return;
+  S.curLabel = label;
+  syncLabelUI();
+  $("condNote").classList.remove("show");
+  // 开始采集 = 明确想采，顺手解除暂停状态
+  if (data && data.paused) await api("/api/pause", { paused: false });
+  toast("开始「" + cnOf(label) + "」· 目标 " + target + " 帧", "ok");
+  schedulePoll(0);
+}
+
+async function togglePause() {
+  if (!S.data || !S.data.session || !S.data.session.active) return;
+  const r = await api("/api/pause", { paused: !S.data.paused });
+  if (r) {
+    toast(r.paused ? "已暂停" : "继续采集");
+    schedulePoll(0);
+  }
+}
+
+async function stopRound() {
+  const data = S.data;
+  if (data && data.plan && data.plan.active) {
+    if (!confirm("串行计划正在运行。\n结束本轮会同时停止计划，继续吗？")) return;
+  }
+  const r = await api("/api/session/stop", {});
+  if (r) {
+    toast("本轮已结束，CSV 已写盘", "ok");
+    schedulePoll(0);
+    setTimeout(runCheck, 400);
+  }
+}
+
+$("btnStart").onclick = () => startRound(S.curLabel);
+$("btnPause").onclick = togglePause;
+$("btnStop").onclick = stopRound;
+$("btnCam").onclick = async () => {
+  const r = await api("/api/camera/next", {});
+  if (r) toast("正在切换摄像头…");
+};
+$("btnReloadStream").onclick = () => {
+  S.streamBackoff = 1500;
+  attachStream();
+  toast("正在重新挂载画面…");
+};
+
+$("bgTag").onchange = $("distTag").onchange = () => {
+  if (S.data && S.data.session && S.data.session.active) {
+    $("condNote").classList.add("show");
+  }
+};
+$("targetIn").onchange = () => {
+  $("targetIn").value = currentTarget();
+  if (S.data && S.data.session && S.data.session.active) {
+    $("condNote").classList.add("show");
+  }
+};
+
+/* ---------------- 计划 ---------------- */
+$("btnPlan").onclick = async () => {
+  const plan = $("planSel").value;
+  if (!plan) { toast("没有可用的计划", "bad"); return; }
+  const target = clamp(parseInt($("planTarget").value, 10) || 120, 10, 2000);
+  const r = await api("/api/plan/start", { plan, target });
+  if (r) {
+    toast("计划已启动 · 共 " + r.steps + " 步", "ok");
+    schedulePoll(0);
+  }
+};
+
+$("btnPlanStop").onclick = async () => {
+  if (!confirm("停止计划？当前这一步会正常收尾（已采的帧都保留）。")) return;
+  const r = await api("/api/plan/stop", {});
+  if (r) {
+    toast("计划已停止", "ok");
+    schedulePoll(0);
+    setTimeout(runCheck, 400);
+  }
+};
+
+function buildPlanSelect(plans, target) {
+  const sel = $("planSel");
+  const entries = Object.entries(plans || {});
+  if (!entries.length) {
+    sel.innerHTML = '<option value="">（服务端没有计划）</option>';
+    return;
+  }
+  const cur = sel.value;
+  sel.innerHTML = entries.map(([k, v]) =>
+    `<option value="${k}">${k} — ${v.note}（${v.steps} 步）</option>`).join("");
+  if (cur && entries.some(([k]) => k === cur)) sel.value = cur;
+  if (!sel.value) sel.value = entries[0][0];
+  if (!buildPlanSelect.done) {
+    $("planTarget").value = (plans[entries[0][0]] && plans[entries[0][0]].target) || target || 120;
+    buildPlanSelect.done = true;
+  }
+}
+
+/* ---------------- 质检 ---------------- */
+async function runCheck() {
+  const box = $("ql");
+  const btn = $("btnCheck");
+  btn.disabled = true;
+  box.innerHTML = '<div class="empty">正在质检…</div>';
+  $("qsum").textContent = "";
+  let d;
+  try {
+    const r = await fetch("/api/check", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    d = await r.json();
+  } catch (e) {
+    box.innerHTML = '<div class="empty">质检请求失败：' + (e.message || e) + "</div>";
+    btn.disabled = false;
+    return;
+  }
+  btn.disabled = false;
+  const items = d.items || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="empty">没有质检结果（可能还没有任何数据）</div>';
+    return;
+  }
+  const nOk = items.filter((x) => x.level === "ok").length;
+  const nWarn = items.filter((x) => x.level === "warn").length;
+  const nErr = items.length - nOk - nWarn;
+  $("qsum").textContent = "✅ " + nOk + " · ⚠ " + nWarn + " · ❌ " + nErr;
+  box.innerHTML = items.map((it) => {
+    const m = it.level === "ok" ? "✅" : (it.level === "warn" ? "⚠" : "❌");
+    const level = it.level === "ok" ? "ok" : (it.level === "warn" ? "warn" : "error");
+    return `<div class="qi ${level}"><span class="m">${m}</span>
+      <span><b>${it.name}</b> · ${it.detail}</span></div>`;
+  }).join("");
+}
+
+$("btnCheck").onclick = runCheck;
+
+/* ---------------- 键盘 ---------------- */
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === " ") {
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+  if (e.key === "Escape") {
+    if (S.data && S.data.session && S.data.session.active) stopRound();
+    return;
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9) {
+    const list = S.seals.length ? S.seals : SEALS_FALLBACK;
+    if (list[n - 1]) startRound(list[n - 1].id);
+  }
+});
+
+/* ---------------- 关服务 / 重连 ---------------- */
+$("btnReconnect").onclick = () => {
+  S.failures = 0;
+  schedulePoll(0);
+};
+$("btnReloadPage").onclick = () => location.reload();
+
+$("btnShutdown").onclick = async () => {
+  if (S.data && S.data.session && S.data.session.active) {
+    toast("正在采集，先「结束本轮」再停服务", "bad");
+    return;
+  }
+  if (!confirm("确定停止后台采集服务？\n停止后本页会显示断开；要重新采集需再双击「采集数据.bat」。")) return;
+  try {
+    await fetch("/api/shutdown", { method: "POST" });
+  } catch (e) { /* 服务可能在响应前就退出 */ }
+  toast("服务正在停止…");
+};
+
+/* ---------------- 启动 ---------------- */
+attachStream();
+schedulePoll(0);
+
+/* 页面重新可见时立刻刷新一次，避免切回来看到旧数据 */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) schedulePoll(0);
+});
+</script>
+</body>
+</html>
